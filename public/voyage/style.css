@@ -101,3 +101,15 @@ audio { display: block; width: 100%; max-width: 26rem; margin-top: .65rem; }
 #my-card { margin-block: .5rem; }
 #member-action-form .button { margin-top: .65rem; }
 .nav .avatar { width: 2rem; height: 2rem; }
+.member-links a {
+  align-content: center; gap: .55rem; min-height: 6.15rem;
+  padding: .55rem .15rem; border-radius: .7rem; text-decoration: none;
+}
+.member-links a:hover, .member-links a:focus-visible { background: #e7efea; }
+.member-icon { display: grid; place-items: center; font-size: 2.1rem; line-height: 1; min-height: 2.5rem; }
+.mail-list { display: grid; gap: .55rem; padding: 0; margin: .65rem 0 0; list-style: none; }
+.mail-list li { display: flex; align-items: center; justify-content: space-between; gap: .5rem; flex-wrap: wrap; }
+.mail-list details { border-top: 1px solid var(--line); padding-top: .5rem; }
+#mail-form button { margin-top: .65rem; }
+#toggle-demo-boat { margin-top: .5rem; }
+#boat-feed { margin-block: .65rem; }

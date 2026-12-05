@@ -80,7 +80,7 @@ function showView(moveFocus) {
   for (const link of document.querySelectorAll('.nav a')) {
     const active = link.hash === '#' + view.id || (view.id === 'topic' && link.hash === '#gatherings') ||
       (view.id === 'crew' && link.hash === '#gifts') ||
-      (['light', 'journal', 'interactions', 'prayers', 'member-action'].includes(view.id) && link.hash === '#member');
+      (['light', 'my-boat', 'mailbox', 'journal', 'interactions', 'prayers', 'member-action'].includes(view.id) && link.hash === '#member');
     if (active) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   }

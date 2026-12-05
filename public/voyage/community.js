@@ -60,6 +60,7 @@
   let lastAudioMode = false;
   let savedDraft;
   let publishing = false;
+  let demoBoat = false;
 
   function transact(mode, action) {
     return new Promise((resolve, reject) => {
@@ -122,6 +123,7 @@
     urls = [];
     displayed = 0;
     appendPage(limit);
+    renderBoatFeed();
     for (const [id, predicate] of [
       ['#my-interactions', post => post.kind === 'light'],
       ['#my-prayers', post => post.kind !== 'light'],
@@ -131,6 +133,26 @@
       list.replaceChildren(...(items.length ? items.map(makePost) : [element('p', '目前沒有紀錄。')]));
     }
   }
+
+  function renderBoatFeed() {
+    const description = document.querySelector('#boat-feed-description');
+    const list = document.querySelector('#boat-feed');
+    const boat = demoBoat ? '晨光小船' : profile.boat;
+    description.textContent = boat === '未登船'
+      ? '你目前未登船。加入小船後，就能在這裡查看同船成員發布的內容。'
+      : boat + (demoBoat ? '（示範）' : '') + '・顯示同船成員的分享';
+    const members = new Set(crew.filter(member => member.boat === boat).map(member => member.nickname));
+    const items = boat === '未登船' ? [] : allPosts().filter(post =>
+      post.demo ? members.has(post.author) : profile.boat === boat);
+    list.replaceChildren(...(items.length ? items.map(makePost) :
+      (boat === '未登船' ? [] : [element('p', '目前沒有同船成員的分享。')])));
+  }
+
+  document.querySelector('#toggle-demo-boat').addEventListener('click', event => {
+    demoBoat = !demoBoat;
+    event.currentTarget.textContent = demoBoat ? '結束示範' : '試看晨光小船的動態';
+    resetFeed(Math.max(displayed, pageSize));
+  });
 
   async function purgeExpired() {
     clearTimeout(expiryTimer);

@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="./style.css">
   <script src="./app.js" defer></script>
   <script src="./community.js" defer></script>
+  <script src="./mailbox.js" defer></script>
 </head>
 <body>
   <header class="masthead">
@@ -129,14 +130,68 @@
         </details>
         </section>
         <nav class="card member-links" aria-label="我的內容">
-          <a href="#light">上帝亮光</a><a href="#interactions">互動紀錄</a><a href="#prayers">我的禱告</a>
+          <a href="#light"><span class="member-icon" aria-hidden="true">☀️</span><span>上帝亮光</span></a>
+          <a href="#my-boat"><span class="member-icon" aria-hidden="true">⛵</span><span>我的小船</span></a>
+          <a href="#mailbox"><span class="member-icon" aria-hidden="true">✉️</span><span>站內信箱</span></a>
         </nav>
         <nav class="card member-links" aria-label="發起">
-          <a href="#start-event">發起活動</a><a href="#topic">發起討論</a><a href="#start-challenge">發起挑戰</a>
+          <a href="#start-event"><span class="member-icon" aria-hidden="true">📅</span><span>發起活動</span></a>
+          <a href="#topic"><span class="member-icon" aria-hidden="true">💬</span><span>發起討論</span></a>
+          <a href="#start-challenge"><span class="member-icon" aria-hidden="true">🏁</span><span>發起挑戰</span></a>
         </nav>
         <nav class="card member-links" aria-label="參與團契">
-          <a href="#join-team">成為同工</a><a href="#giving">參與奉獻</a><a href="#feedback">意見留言</a>
+          <a href="#join-team"><span class="member-icon" aria-hidden="true">🤝</span><span>成為同工</span></a>
+          <a href="#giving"><span class="member-icon" aria-hidden="true">🤲</span><span>參與奉獻</span></a>
+          <a href="#feedback"><span class="member-icon" aria-hidden="true">🗨️</span><span>意見留言</span></a>
         </nav>
+      </div>
+    </section>
+
+    <section id="my-boat" aria-labelledby="my-boat-title" hidden>
+      <a href="#member">← 會員中心</a>
+      <h1 id="my-boat-title">我的小船</h1>
+      <p id="boat-feed-description"></p>
+      <div class="stack" id="boat-feed"></div>
+      <p><a href="#boat">前往小船入口</a></p>
+      <button class="button secondary" type="button" id="toggle-demo-boat">試看晨光小船的動態</button>
+    </section>
+
+    <section id="mailbox" aria-labelledby="mailbox-title" hidden>
+      <a href="#member">← 會員中心</a>
+      <h1 id="mailbox-title">站內信箱</h1>
+      <p class="notice">本機試用。切換示範身分即可驗收好友邀請與收信流程。</p>
+      <div class="stack">
+        <section class="card" aria-labelledby="mail-friends-title">
+          <h2 id="mail-friends-title">好友與邀請</h2>
+          <label for="mail-identity">示範身分</label>
+          <select id="mail-identity">
+            <option value="me">我</option>
+            <option value="en">小恩</option>
+            <option value="he">阿和</option>
+            <option value="man">小滿</option>
+            <option value="le">以樂</option>
+          </select>
+          <ul id="mail-friends" class="mail-list"></ul>
+        </section>
+        <form id="mail-form" class="card">
+          <h2>寫站內信</h2>
+          <label for="mail-recipient">收件好友</label>
+          <select id="mail-recipient" required></select>
+          <label for="mail-subject">主旨</label>
+          <input id="mail-subject" maxlength="100" required>
+          <label for="mail-body">信件內容</label>
+          <textarea id="mail-body" rows="4" maxlength="2000" required></textarea>
+          <button class="button" type="submit">寄送站內信</button>
+        </form>
+        <p id="mail-status" role="status"></p>
+        <section class="card" aria-labelledby="mail-in-title">
+          <h2 id="mail-in-title">收件匣</h2>
+          <div id="mail-inbox" class="mail-list"></div>
+        </section>
+        <section class="card" aria-labelledby="mail-out-title">
+          <h2 id="mail-out-title">寄件備份</h2>
+          <div id="mail-sent" class="mail-list"></div>
+        </section>
       </div>
     </section>
 
