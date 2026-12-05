@@ -38,12 +38,49 @@ function persist(message) {
   }
 }
 
+const memberActions = {
+  '#start-event': '發起活動',
+  '#start-challenge': '發起挑戰',
+  '#join-team': '成為同工',
+  '#giving': '參與奉獻',
+  '#feedback': '意見留言',
+};
+const actionForm = document.querySelector('#member-action-form');
+const actionText = document.querySelector('#member-action-text');
+const actionStatus = document.querySelector('#member-action-status');
+
+actionForm.addEventListener('submit', event => {
+  event.preventDefault();
+  const text = actionText.value.trim();
+  if (!text) return;
+  try {
+    localStorage.setItem('joyjesus-member-' + location.hash, text);
+    actionStatus.textContent = '已在此瀏覽器儲存草稿。';
+  } catch {
+    actionStatus.textContent = '無法儲存草稿，內容已保留在編輯框。';
+  }
+});
+
 function showView(moveFocus) {
-  const view = views.find(section => '#' + section.id === location.hash) ?? views[0];
+  const action = memberActions[location.hash];
+  const view = action ? document.querySelector('#member-action') :
+    views.find(section => '#' + section.id === location.hash) ?? views[0];
+  if (action) {
+    document.querySelector('#member-action-title').textContent = action;
+    document.querySelector('#giving-info').hidden = location.hash !== '#giving';
+    actionForm.hidden = location.hash === '#giving';
+    actionStatus.textContent = '';
+    try {
+      actionText.value = localStorage.getItem('joyjesus-member-' + location.hash) || '';
+    } catch {
+      actionText.value = '';
+    }
+  }
   for (const section of views) section.hidden = section !== view;
   for (const link of document.querySelectorAll('.nav a')) {
     const active = link.hash === '#' + view.id || (view.id === 'topic' && link.hash === '#gatherings') ||
-      (view.id === 'crew' && link.hash === '#gifts');
+      (view.id === 'crew' && link.hash === '#gifts') ||
+      (['light', 'journal', 'interactions', 'prayers', 'member-action'].includes(view.id) && link.hash === '#member');
     if (active) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   }

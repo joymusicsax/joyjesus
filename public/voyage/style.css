@@ -48,18 +48,10 @@ button, summary { cursor: pointer; }
 .post-options label { display: inline-flex; align-items: center; gap: .25rem; margin: 0; padding: .35rem .5rem; border: 1px solid var(--line); border-radius: .5rem; }
 .post-options label:has(:checked) { background: #e2eeea; border-color: var(--sea); }
 .post-options input { margin: 0; accent-color: var(--sea); }
-.composer-footer { justify-content: space-between; }
-.composer-footer p, .post-date, .crew-meta { color: var(--muted); font-size: .9rem; }
 audio { display: block; width: 100%; max-width: 26rem; margin-top: .65rem; }
 #feed-sentinel { text-align: center; padding: .8rem; }
 .heading-row { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; }
-.crew-strip { display: flex; gap: .55rem; overflow-x: auto; padding: .5rem .3rem .65rem; }
-.crew-chip { flex: 0 0 9rem; border: 1px solid var(--line); border-radius: .65rem; padding: .65rem; background: #f4f6f0; color: var(--ink); font: inherit; text-align: left; overflow-wrap: anywhere; }
 .avatar { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 50%; background: #deeee7; color: var(--sea); font-weight: 800; }
-.crew-chip > span, .crew-chip > strong { display: block; }
-.crew-chip > .avatar { display: grid; }
-.crew-row { display: flex; align-items: center; gap: .75rem; width: 100%; border: 1px solid var(--line); border-radius: .65rem; padding: .65rem; background: white; color: var(--ink); font: inherit; text-align: left; }
-.crew-row > span:last-child { display: grid; }
 .tasks details { border-top: 1px solid var(--line); margin-top: .6rem; padding-top: .6rem; }
 #profile-form .button { margin-top: .65rem; }
 .crew-dialog { width: min(30rem, calc(100% - 2rem)); color: var(--ink); border: 1px solid var(--line); border-radius: .95rem; padding: 1.2rem; }
@@ -71,3 +63,41 @@ audio { display: block; width: 100%; max-width: 26rem; margin-top: .65rem; }
   .nav a { padding-inline: .3rem; }
 }
 .avatar img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+.visually-hidden, .post-options input {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: 0;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+.post-options label { min-width: 44px; min-height: 44px; justify-content: center; cursor: pointer; }
+.post-options label:has(:focus-visible) { outline: 3px solid #1a7974; outline-offset: 3px; }
+.kind-label { display: none; }
+.post-options label:has(:checked) .kind-label { display: inline; }
+.compose-header { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.compose-identity { display: flex; min-width: 0; align-items: center; gap: .5rem; overflow-wrap: anywhere; }
+.compose-identity .avatar { flex-shrink: 0; }
+#feed-text { resize: none; min-height: 4rem; max-height: 22rem; border: 0; background: #f5f8f5; }
+#feed-count { text-align: right; }
+.over-limit { color: #a21e2d; font-weight: bold; }
+.button:disabled { background: #e8edeb; color: #546561; cursor: default; }
+#feed-progress { display: block; width: 100%; accent-color: var(--sea); }
+.crew-strip {
+  --crew-row-height: 8.25rem;
+  display: grid; grid-auto-rows: var(--crew-row-height); gap: .5rem;
+  height: calc(3 * var(--crew-row-height) + 1rem);
+  overflow-y: auto; scrollbar-gutter: stable; margin-block: .6rem;
+}
+.crew-row {
+  display: grid; grid-template-columns: 5rem minmax(0, 1fr);
+  align-items: center; gap: .65rem; width: 100%; min-width: 0;
+  border: 1px solid var(--line); border-radius: .65rem; padding: .55rem;
+  background: white; color: var(--ink); font: inherit; text-align: left;
+}
+.crew-row:focus-visible { outline-offset: -3px; }
+.crew-left { display: grid; justify-items: center; text-align: center; }
+.crew-info { min-width: 0; display: grid; }
+.crew-info > span, .crew-info > strong { overflow-wrap: anywhere; }
+.crew-strip .crew-info > span, .crew-strip .crew-info > strong { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.member-links { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .4rem; }
+.member-links a { display: grid; place-items: center; min-height: 44px; text-align: center; font-weight: 700; }
+#my-card { margin-block: .5rem; }
+#member-action-form .button { margin-top: .65rem; }
+.nav .avatar { width: 2rem; height: 2rem; }

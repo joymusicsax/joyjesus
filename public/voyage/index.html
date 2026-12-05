@@ -12,11 +12,10 @@
 <body>
   <header class="masthead">
     <a class="brand" href="#home"><span aria-hidden="true">✦</span> 揪喜樂 <small>航海日誌</small></a>
-    <a href="#journal">我的日誌</a>
   </header>
 
   <nav class="nav" aria-label="主要導覽">
-    <a href="#home">首頁</a><a href="#light">上帝亮光</a><a href="#gatherings">聚會消息</a><a href="#boat">小船</a><a href="#gifts">船員甲板</a>
+    <a href="#home">首頁</a><a href="#gatherings">聚會消息</a><a href="#boat">小船</a><a href="#gifts">船員甲板</a><a href="#member" aria-label="會員中心"><span id="nav-avatar" class="avatar" aria-hidden="true">我</span></a>
   </nav>
 
   <main id="main">
@@ -31,14 +30,27 @@
       <form class="card composer" id="feed-form">
         <h2>發文</h2>
         <fieldset class="post-options">
-          <legend>發文類型</legend>
-          <label><input type="radio" name="post-kind" value="light" checked> 📝 亮光分享</label>
-          <label><input type="radio" name="post-kind" value="audio"> ✝️ 禱告錄音</label>
-          <label><input type="radio" name="post-kind" value="prayer"> 🙏 請求代禱</label>
+          <legend class="visually-hidden">發文類型</legend>
+          <label><input type="radio" name="post-kind" value="light" aria-label="亮光分享"><span aria-hidden="true">📝</span><span class="kind-label">亮光分享</span></label>
+          <label><input type="radio" name="post-kind" value="audio" aria-label="禱告錄音"><span aria-hidden="true">✝️</span><span class="kind-label">禱告錄音</span></label>
+          <label><input type="radio" name="post-kind" value="prayer" aria-label="請求代禱"><span aria-hidden="true">🙏</span><span class="kind-label">請求代禱</span></label>
         </fieldset>
+        <div id="compose-body" hidden>
+        <div class="compose-header">
+          <button class="button secondary" id="close-compose" type="button">取消</button>
+          <div class="compose-identity"><span id="compose-avatar" class="avatar" aria-hidden="true">我</span><span id="compose-author">我</span></div>
+          <button class="button" id="feed-publish" type="submit" disabled>發佈</button>
+        </div>
+        <label for="feed-audience">誰可以看見</label>
+        <select id="feed-audience">
+          <option value="community">團契成員（原型示範）</option>
+          <option value="private">僅限自己</option>
+        </select>
         <div id="text-fields">
           <label for="feed-text" id="feed-text-label">今天有什麼亮光？</label>
-          <textarea id="feed-text" rows="3" maxlength="1500" required></textarea>
+          <textarea id="feed-text" rows="2" aria-describedby="feed-count"></textarea>
+          <div id="feed-suggestions" class="actions" role="group" aria-label="名稱與標籤建議" hidden></div>
+          <p class="post-date" id="feed-count">0 / 1500</p>
         </div>
         <div id="audio-fields" hidden>
           <p>錄音暫存 72 小時，每則最多錄製 3 分鐘。</p>
@@ -47,11 +59,16 @@
             <button class="button secondary" id="record-stop" type="button" disabled>停止錄音</button>
           </div>
           <audio id="record-preview" controls hidden></audio>
+          <button class="button secondary" id="record-remove" type="button" hidden>移除錄音</button>
         </div>
-        <div class="actions composer-footer">
-          <p>原型資料只儲存在此瀏覽器</p>
-          <button class="button" id="feed-publish" type="submit">發佈</button>
+        <p class="post-date">原型資料只儲存在此瀏覽器</p>
         </div>
+        <button class="button secondary" id="resume-compose" type="button" hidden>繼續編輯草稿</button>
+        <div id="feed-recovery" class="actions" hidden>
+          <button class="button" type="submit">重新發佈</button>
+          <button class="button secondary" id="save-failed-compose" type="button">儲存草稿</button>
+        </div>
+        <progress id="feed-progress" aria-label="貼文儲存中" hidden></progress>
         <p id="feed-status" role="status"></p>
       </form>
 
@@ -92,7 +109,65 @@
       <div id="threads" class="stack"></div>
     </section>
 
+    <section id="member" aria-labelledby="member-title" hidden>
+      <h1 id="member-title">會員中心</h1>
+      <div class="stack">
+        <section class="card" aria-labelledby="my-card-title">
+          <h2 id="my-card-title">我的名片</h2>
+          <div id="my-card"></div>
+        <details id="profile-editor">
+          <summary>編輯我的公開資料</summary>
+          <form id="profile-form">
+            <label for="profile-avatar">頭貼（選填）</label><input id="profile-avatar" type="file" accept="image/jpeg,image/png,image/webp">
+            <label for="profile-name">暱稱</label><input id="profile-name" name="nickname" maxlength="30" required>
+            <label for="profile-city">居住城市</label><input id="profile-city" name="city" maxlength="50">
+            <label for="profile-interests">興趣</label><input id="profile-interests" name="interests" maxlength="100">
+            <label for="profile-recent">最近事蹟</label><textarea id="profile-recent" name="recent" rows="3" maxlength="400"></textarea>
+            <button class="button" type="submit">儲存資料</button>
+            <p role="status" id="profile-status"></p>
+          </form>
+        </details>
+        </section>
+        <nav class="card member-links" aria-label="我的內容">
+          <a href="#light">上帝亮光</a><a href="#interactions">互動紀錄</a><a href="#prayers">我的禱告</a>
+        </nav>
+        <nav class="card member-links" aria-label="發起">
+          <a href="#start-event">發起活動</a><a href="#topic">發起討論</a><a href="#start-challenge">發起挑戰</a>
+        </nav>
+        <nav class="card member-links" aria-label="參與團契">
+          <a href="#join-team">成為同工</a><a href="#giving">參與奉獻</a><a href="#feedback">意見留言</a>
+        </nav>
+      </div>
+    </section>
+
+    <section id="interactions" aria-labelledby="interactions-title" hidden>
+      <a href="#member">← 會員中心</a>
+      <h1 id="interactions-title">互動紀錄</h1>
+      <div class="stack" id="my-interactions"></div>
+      <p><a href="#journal">查看我的航海日誌與預習草稿</a></p>
+    </section>
+
+    <section id="prayers" aria-labelledby="prayers-title" hidden>
+      <a href="#member">← 會員中心</a>
+      <h1 id="prayers-title">我的禱告</h1>
+      <div class="stack" id="my-prayers"></div>
+    </section>
+
+    <section id="member-action" aria-labelledby="member-action-title" hidden>
+      <a href="#member">← 會員中心</a>
+      <h1 id="member-action-title">參與團契</h1>
+      <form class="card" id="member-action-form">
+        <p>這份內容儲存為此瀏覽器的草稿。</p>
+        <label for="member-action-text">內容</label>
+        <textarea id="member-action-text" rows="4" maxlength="1500" required></textarea>
+        <button class="button" type="submit">儲存草稿</button>
+        <p id="member-action-status" role="status"></p>
+      </form>
+      <p id="giving-info" hidden>正式奉獻資訊待團契提供。</p>
+    </section>
+
     <section id="light" aria-labelledby="light-title" hidden>
+      <a href="#member">← 會員中心</a>
       <h1 id="light-title">上帝亮光</h1>
       <div class="stack">
         <article class="card"><h2>信仰造就課程</h2><p>章節與互動單元待教案上架。</p><a href="#topic">開始本場預習 →</a></article>
@@ -118,19 +193,7 @@
       <h1 id="gifts-title">船員甲板</h1>
       <section class="card" aria-labelledby="crew-title">
         <div class="heading-row"><h2 id="crew-title">船員名冊</h2><a href="#crew">顯示全部 →</a></div>
-        <div class="crew-strip" id="crew-strip" aria-label="船員名片"></div>
-        <details id="profile-editor">
-          <summary>編輯我的公開資料</summary>
-          <form id="profile-form">
-            <label for="profile-avatar">頭貼（選填）</label><input id="profile-avatar" type="file" accept="image/jpeg,image/png,image/webp">
-            <label for="profile-name">暱稱</label><input id="profile-name" name="nickname" maxlength="30" required>
-            <label for="profile-city">居住城市</label><input id="profile-city" name="city" maxlength="50">
-            <label for="profile-interests">興趣</label><input id="profile-interests" name="interests" maxlength="100">
-            <label for="profile-recent">最近事蹟</label><textarea id="profile-recent" name="recent" rows="3" maxlength="400"></textarea>
-            <button class="button" type="submit">儲存資料</button>
-            <p role="status" id="profile-status"></p>
-          </form>
-        </details>
+        <div class="crew-strip" id="crew-strip" tabindex="0" role="region" aria-label="船員名片，可向下捲動"></div>
       </section>
       <section class="card tasks" aria-labelledby="tasks-title">
         <h2 id="tasks-title">任務列表</h2>
@@ -151,6 +214,7 @@
     </section>
 
     <section id="journal" aria-labelledby="journal-title" hidden>
+      <a href="#member">← 會員中心</a>
       <h1 id="journal-title">我的航海日誌</h1>
       <article class="card">
         <h2>本場私人草稿</h2>
@@ -159,6 +223,16 @@
       </article>
     </section>
     <p id="status" class="notice" role="status" hidden></p>
+    <dialog id="compose-confirm" class="crew-dialog" aria-labelledby="compose-confirm-title">
+      <form method="dialog">
+        <h2 id="compose-confirm-title">要保留這則草稿嗎？</h2>
+        <div class="actions">
+          <button class="button" value="save">儲存草稿</button>
+          <button class="button secondary" value="discard">捨棄</button>
+          <button class="button secondary" value="continue" autofocus>繼續編輯</button>
+        </div>
+      </form>
+    </dialog>
     <noscript><p>請啟用 JavaScript 以使用導覽和示範討論。</p></noscript>
   </main>
 

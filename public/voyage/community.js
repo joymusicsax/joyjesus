@@ -2,6 +2,16 @@
   const feedForm = document.querySelector('#feed-form');
   const feedText = document.querySelector('#feed-text');
   const feedTextLabel = document.querySelector('#feed-text-label');
+  const bodyPanel = document.querySelector('#compose-body');
+  const audience = document.querySelector('#feed-audience');
+  const suggestions = document.querySelector('#feed-suggestions');
+  const count = document.querySelector('#feed-count');
+  const recovery = document.querySelector('#feed-recovery');
+  const progress = document.querySelector('#feed-progress');
+  const confirmation = document.querySelector('#compose-confirm');
+  const resume = document.querySelector('#resume-compose');
+  const removeRecording = document.querySelector('#record-remove');
+  const draftId = 'composer-draft';
   const feedStatus = document.querySelector('#feed-status');
   const feedList = document.querySelector('#feed-list');
   const pagination = document.querySelector('#feed-sentinel');
@@ -21,7 +31,7 @@
     { nickname: '阿和', city: '臺中市', interests: '木工、攝影', recent: '和夥伴一起準備上週聚會。', boat: '和平小船', points: 85, badges: '動員者' },
     { nickname: '小滿', city: '高雄市', interests: '音樂、手作', recent: '為小組錄了一段禱告。', boat: '晨光小船', points: 60, badges: '代禱者' },
     { nickname: '以樂', city: '臺南市', interests: '閱讀、散步', recent: '第一次參加線上團契。', boat: '未登船', points: 10, badges: '尚無徽章' },
-  ];
+  ].map((member, index) => ({ ...member, updatedAt: exampleTime - (index + 1) * 86400000 }));
   const examples = [
     ['light', '小恩', '讀到撒馬利亞人的故事，我想到可以先問對方需要什麼，再決定怎麼幫忙。'],
     ['prayer', '小滿', '這週有一次重要的面談，想請大家為我能平靜表達代禱。'],
@@ -48,6 +58,8 @@
   let expiryTimer;
   let database;
   let lastAudioMode = false;
+  let savedDraft;
+  let publishing = false;
 
   function transact(mode, action) {
     return new Promise((resolve, reject) => {
@@ -75,7 +87,7 @@
   }
 
   function allPosts() {
-    return [...posts, ...examples].sort((first, second) => second.timestamp - first.timestamp);
+    return [...posts.filter(post => post.audience !== 'private'), ...examples].sort((first, second) => second.timestamp - first.timestamp);
   }
 
   function makePost(post) {
@@ -83,7 +95,7 @@
     article.dataset.postId = post.id;
     const time = element('time', dateFormat.format(post.timestamp), 'post-date');
     time.dateTime = new Date(post.timestamp).toISOString();
-    article.append(element('p', kinds[post.kind], 'eyebrow'), element('h3', post.author + (post.demo ? '（示範）' : '')), time);
+    article.append(element('p', kinds[post.kind] + (post.audience === 'private' ? '・僅限自己' : ''), 'eyebrow'), element('h3', post.author + (post.demo ? '（示範）' : '')), time);
     if (post.body) article.append(element('p', post.body, 'post-text'));
     if (post.audio) {
       const player = document.createElement('audio');
@@ -110,6 +122,14 @@
     urls = [];
     displayed = 0;
     appendPage(limit);
+    for (const [id, predicate] of [
+      ['#my-interactions', post => post.kind === 'light'],
+      ['#my-prayers', post => post.kind !== 'light'],
+    ]) {
+      const list = document.querySelector(id);
+      const items = posts.filter(predicate).sort((a, b) => b.timestamp - a.timestamp);
+      list.replaceChildren(...(items.length ? items.map(makePost) : [element('p', '目前沒有紀錄。')]));
+    }
   }
 
   async function purgeExpired() {
@@ -128,20 +148,59 @@
         }
       }
     }
-    const next = Math.min(...posts.filter(post => post.kind === 'audio').map(post => post.timestamp + lifetime));
+    if (savedDraft?.audio && savedDraft.timestamp + lifetime <= Date.now()) {
+      savedDraft = { ...savedDraft, audio: undefined };
+      if (!savedDraft.body.trim()) savedDraft = undefined;
+      resume.hidden = !savedDraft;
+      await transact('readwrite', store => savedDraft ? store.put(savedDraft) : store.delete(draftId)).catch(() => {});
+    }
+    const next = Math.min(savedDraft?.audio ? savedDraft.timestamp + lifetime : Infinity, ...posts.filter(post => post.kind === 'audio').map(post => post.timestamp + lifetime));
     if (Number.isFinite(next)) expiryTimer = setTimeout(purgeExpired, Math.max(0, next - Date.now()));
   }
 
   function updateComposer() {
     const selected = feedForm.elements['post-kind'].value;
     const audioMode = selected === 'audio';
-    document.querySelector('#text-fields').hidden = audioMode;
+    const tooLong = feedText.value.length > 1500;
+    bodyPanel.hidden = !selected || publishing;
+    document.querySelector('#text-fields').hidden = !selected || audioMode;
     document.querySelector('#audio-fields').hidden = !audioMode;
-    feedText.required = !audioMode;
-    feedTextLabel.textContent = selected === 'prayer' ? '你希望大家為什麼禱告？' : '今天有什麼亮光？';
+    feedText.required = Boolean(selected) && !audioMode;
+    feedTextLabel.textContent = selected === 'prayer' ? '請求代禱' : '亮光分享';
+    feedText.placeholder = selected === 'prayer' ? '你希望大家為什麼禱告？' : '今天有什麼亮光想分享？';
+    feedText.style.height = 'auto';
+    feedText.style.height = feedText.scrollHeight + 'px';
+    feedText.setAttribute('aria-invalid', String(tooLong));
+    count.textContent = feedText.value.length + ' / 1500';
+    count.classList.toggle('over-limit', tooLong);
     if (!audioMode && lastAudioMode && recorder?.state === 'recording') recorder.stop();
     lastAudioMode = audioMode;
-    publishButton.disabled = audioMode && (!currentAudio || recorder?.state === 'recording');
+    removeRecording.hidden = !currentAudio;
+    publishButton.disabled = publishing || !selected ||
+      (audioMode ? (!currentAudio || recorder?.state === 'recording') : (!feedText.value.trim() || tooLong));
+  }
+
+  function updateSuggestions() {
+    suggestions.replaceChildren();
+    const position = feedText.selectionStart;
+    const token = feedText.value.slice(0, position).match(/(?:^|[\s（(])([@#])([^\s@#]*)$/u);
+    if (token) {
+      const [, prefix, query] = token;
+      const values = prefix === '@' ? [...crew.map(member => member.nickname), profile.nickname] :
+        ['每日亮光', '團契預習', '代禱', '同行'];
+      for (const name of values.filter(value => value && value.includes(query)).slice(0, 5)) {
+        const option = element('button', prefix + name, 'button secondary');
+        option.type = 'button';
+        option.addEventListener('click', () => {
+          feedText.setRangeText(prefix + name + ' ', position - prefix.length - query.length, position, 'end');
+          feedText.focus();
+          updateComposer();
+          updateSuggestions();
+        });
+        suggestions.append(option);
+      }
+    }
+    suggestions.hidden = !suggestions.childElementCount;
   }
 
   function clearPreview() {
@@ -151,6 +210,39 @@
     audioPreview.hidden = true;
     if (previewUrl) URL.revokeObjectURL(previewUrl);
     previewUrl = undefined;
+  }
+
+  function setPreview(audio) {
+    clearPreview();
+    currentAudio = audio;
+    previewUrl = URL.createObjectURL(audio);
+    audioPreview.src = previewUrl;
+    audioPreview.hidden = false;
+  }
+
+  function collapseComposer() {
+    feedForm.reset();
+    suggestions.hidden = true;
+    clearPreview();
+    recovery.hidden = true;
+    resume.hidden = !savedDraft;
+    updateComposer();
+  }
+
+  async function saveComposeDraft() {
+    const draft = {
+      id: draftId, kind: feedForm.elements['post-kind'].value, body: feedText.value,
+      audience: audience.value, audio: currentAudio, timestamp: Date.now(),
+    };
+    try {
+      await transact('readwrite', store => store.put(draft));
+      savedDraft = draft;
+      collapseComposer();
+      feedStatus.textContent = '草稿已儲存。';
+      await purgeExpired();
+    } catch {
+      feedStatus.textContent = '無法儲存草稿，內容仍保留在編輯區。';
+    }
   }
 
   async function startRecording() {
@@ -188,12 +280,7 @@
       startButton.disabled = false;
       stopButton.disabled = true;
       const audio = new Blob(chunks, { type: recorder.mimeType });
-      if (audio.size) {
-        currentAudio = audio;
-        previewUrl = URL.createObjectURL(audio);
-        audioPreview.src = previewUrl;
-        audioPreview.hidden = false;
-      }
+      if (audio.size) setPreview(audio);
       feedStatus.textContent = audio.size ? '錄音已完成，可先播放確認。' : '沒有收到錄音，請再試一次。';
       updateComposer();
     }, { once: true });
@@ -205,25 +292,35 @@
 
   async function publishPost(event) {
     event.preventDefault();
+    if (publishing || publishButton.disabled) return;
     const kind = feedForm.elements['post-kind'].value;
-    const body = kind === 'audio' ? '' : feedText.value.trim();
-    if (kind === 'audio' ? !currentAudio : !body) return;
     const post = {
-      id: crypto.randomUUID(), kind, body, author: profile.nickname || '我', timestamp: Date.now(),
+      id: crypto.randomUUID(), kind, body: kind === 'audio' ? '' : feedText.value.trim(),
+      author: profile.nickname || '我', timestamp: Date.now(), audience: audience.value,
       ...(kind === 'audio' ? { audio: currentAudio } : {}),
     };
-    publishButton.disabled = true;
+    publishing = true;
+    bodyPanel.hidden = true;
+    recovery.hidden = true;
+    progress.hidden = false;
+    feedStatus.textContent = '正在儲存貼文…';
     try {
-      await transact('readwrite', store => store.add(post));
+      await transact('readwrite', store => {
+        if (savedDraft) store.delete(draftId);
+        return store.add(post);
+      });
+      savedDraft = undefined;
       posts.push(post);
-      if (kind === 'audio') clearPreview();
-      else feedText.value = '';
+      collapseComposer();
       resetFeed();
       await purgeExpired();
-      feedStatus.textContent = '已發佈至此瀏覽器的動態時報。';
+      feedStatus.textContent = post.audience === 'private' ? '已存入會員中心，僅自己可見。' : '已發佈至此瀏覽器的動態時報。';
     } catch {
-      feedStatus.textContent = '瀏覽器無法儲存這則貼文，請檢查儲存空間後重試。';
+      recovery.hidden = false;
+      feedStatus.textContent = '發佈失敗。內容已保留，可以重新發佈或儲存草稿。';
     } finally {
+      publishing = false;
+      progress.hidden = true;
       updateComposer();
     }
   }
@@ -262,38 +359,49 @@
     dialog.showModal();
   }
 
-  function renderCrew() {
-    const strip = document.querySelector('#crew-strip');
-    const list = document.querySelector('#crew-list');
-    strip.replaceChildren();
-    list.replaceChildren();
-    for (const member of [profile, ...crew]) {
-      for (const [container, style] of [[strip, 'crew-chip'], [list, 'crew-row']]) {
-        const name = member.nickname || '我的名片';
-        const card = element('button', '', style);
-        card.type = 'button';
-        const avatar = element('span', name.slice(0, 1), 'avatar');
-        avatar.setAttribute('aria-hidden', 'true');
-        if (member.avatar) {
-          const image = document.createElement('img');
-          image.src = member.avatar;
-          image.alt = '';
-          avatar.replaceChildren(image);
-        }
-        const info = element('span', '');
-        info.append(element('strong', name), element('span', member.boat, 'crew-meta'));
-        info.append(element('span', member.points + ' 分・' + member.badges, 'crew-meta'));
-        card.append(avatar, info);
-        card.addEventListener('click', () => openProfile(member, card));
-        container.append(card);
-      }
+  function paintAvatar(avatar, member) {
+    avatar.textContent = (member.nickname || '我').slice(0, 1);
+    if (member.avatar) {
+      const image = document.createElement('img');
+      image.src = member.avatar;
+      image.alt = '';
+      avatar.replaceChildren(image);
     }
+  }
+
+  function crewCard(member) {
+    const card = element('button', '', 'crew-row');
+    card.type = 'button';
+    const avatar = element('span', '', 'avatar');
+    avatar.setAttribute('aria-hidden', 'true');
+    paintAvatar(avatar, member);
+    const left = element('span', '', 'crew-left');
+    left.append(avatar, element('span', member.points + ' 分', 'crew-meta'), element('span', member.badges, 'crew-meta'));
+    const info = element('span', '', 'crew-info');
+    info.append(element('strong', member.nickname || '我的名片'));
+    info.append(element('span', (member.city || '城市未填寫') + '・' + member.boat, 'crew-meta'));
+    info.append(element('span', '興趣｜' + (member.interests || '尚未填寫'), 'crew-description'));
+    info.append(element('span', '最近事蹟｜' + (member.recent || '尚未填寫'), 'crew-description'));
+    card.append(left, info);
+    card.addEventListener('click', () => openProfile(member, card));
+    return card;
+  }
+
+  function renderCrew() {
+    const sorted = [profile, ...crew].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+    for (const id of ['#crew-strip', '#crew-list']) {
+      document.querySelector(id).replaceChildren(...sorted.map(crewCard));
+    }
+    document.querySelector('#my-card').replaceChildren(crewCard(profile));
+    paintAvatar(document.querySelector('#nav-avatar'), profile);
+    paintAvatar(document.querySelector('#compose-avatar'), profile);
+    document.querySelector('#compose-author').textContent = profile.nickname || '我';
   }
 
   for (const key of ['nickname', 'city', 'interests', 'recent']) profileForm.elements[key].value = profile[key];
   profileForm.addEventListener('submit', async event => {
     event.preventDefault();
-    const next = { ...profile };
+    const next = { ...profile, updatedAt: Date.now() };
     const message = document.querySelector('#profile-status');
     for (const [key, value] of new FormData(profileForm)) next[key] = value.trim();
     if (!next.nickname) {
@@ -341,7 +449,56 @@
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden && database) purgeExpired();
   });
-  feedForm.addEventListener('change', updateComposer);
+  feedForm.addEventListener('change', event => {
+    if (publishing || event.target.name !== 'post-kind') return;
+    suggestions.hidden = true;
+    updateComposer();
+  });
+  feedText.addEventListener('input', () => {
+    updateComposer();
+    updateSuggestions();
+  });
+  feedText.addEventListener('keyup', event => {
+    if (event.key === 'Escape') suggestions.hidden = true;
+    if (event.key.startsWith('Arrow')) updateSuggestions();
+  });
+  feedText.addEventListener('click', updateSuggestions);
+  document.querySelector('#close-compose').addEventListener('click', () => {
+    if (recorder?.state === 'recording') {
+      feedStatus.textContent = '請先停止錄音。';
+      return;
+    }
+    if (feedText.value.trim() || currentAudio) {
+      confirmation.returnValue = 'continue';
+      confirmation.showModal();
+    } else collapseComposer();
+  });
+  confirmation.addEventListener('close', async () => {
+    if (confirmation.returnValue === 'save') await saveComposeDraft();
+    if (confirmation.returnValue === 'discard') {
+      try {
+        if (savedDraft) await transact('readwrite', store => store.delete(draftId));
+        savedDraft = undefined;
+        collapseComposer();
+        feedStatus.textContent = '已捨棄草稿。';
+      } catch {
+        feedStatus.textContent = '無法捨棄草稿，內容仍保留在編輯區。';
+      }
+    }
+  });
+  resume.addEventListener('click', () => {
+    feedForm.elements['post-kind'].value = savedDraft.kind;
+    audience.value = savedDraft.audience;
+    feedText.value = savedDraft.body;
+    if (savedDraft.audio) setPreview(savedDraft.audio);
+    resume.hidden = true;
+    updateComposer();
+  });
+  removeRecording.addEventListener('click', () => {
+    clearPreview();
+    updateComposer();
+  });
+  document.querySelector('#save-failed-compose').addEventListener('click', saveComposeDraft);
   feedForm.addEventListener('submit', publishPost);
   startButton.addEventListener('click', startRecording);
   stopButton.addEventListener('click', () => {
@@ -352,7 +509,10 @@
   resetFeed();
   openDatabase().then(async db => {
     database = db;
-    posts = await transact('readonly', store => store.getAll());
+    const stored = await transact('readonly', store => store.getAll());
+    savedDraft = stored.find(post => post.id === draftId);
+    resume.hidden = !savedDraft;
+    posts = stored.filter(post => post.id !== draftId);
     await purgeExpired();
     resetFeed();
   }).catch(() => {
