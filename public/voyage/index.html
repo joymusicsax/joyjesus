@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="揪喜樂團契航海日誌。讀經預習、分享反思，和夥伴一起討論團契主題。">
+  <title>揪喜樂・航海日誌</title>
+  <link rel="stylesheet" href="./style.css">
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <header class="masthead">
+    <a class="brand" href="#home"><span aria-hidden="true">✦</span> 揪喜樂 <small>航海日誌</small></a>
+    <a href="#journal">我的日誌</a>
+  </header>
+
+  <main id="main">
+    <section id="home" aria-labelledby="home-title">
+      <div class="hero">
+        <div class="hero-content">
+          <p class="eyebrow">方舟・本月主題</p>
+          <h1 id="home-title">在同行中<br>學習彼此相愛</h1>
+          <p>從一段經文、一個問題開始，把你讀到的亮光帶進團契。</p>
+          <a class="button" href="#topic">一起討論團契主題 <span aria-hidden="true">↗</span></a>
+        </div>
+      </div>
+      <div class="summary card">
+        <div><p class="eyebrow">示範場次</p><h2>聽見彼此的需要</h2><p>路加福音 10:25–37</p></div>
+        <a href="#topic">查看預習與討論 →</a>
+      </div>
+      <div class="grid">
+        <a class="card shortcut" href="#light"><h2>上帝亮光</h2><p>讀經、靈修筆記與禱告</p></a>
+        <a class="card shortcut" href="#gatherings"><h2>聚會消息</h2><p>找下一場聚會與地方資源</p></a>
+        <a class="card shortcut" href="#boat"><h2>小船</h2><p>從登船口找到同行夥伴</p></a>
+        <a class="card shortcut" href="#gifts"><h2>恩賜操練</h2><p>查看任務、積分與找人幫忙</p></a>
+      </div>
+    </section>
+
+    <section id="topic" aria-labelledby="topic-title" hidden>
+      <p class="eyebrow">本月主題・在同行中學習彼此相愛</p>
+      <h1 id="topic-title">一起討論團契主題</h1>
+      <p class="notice">示範教案與討論。草稿、反思及回覆只儲存在這個瀏覽器。</p>
+      <article class="card">
+        <p class="eyebrow">本場預習・路加福音 10:25–37</p>
+        <h2>聽見彼此的需要</h2>
+        <ol>
+          <li>故事裡，哪些人看見了需要幫助的人？</li>
+          <li>撒馬利亞人做了哪些具體的事？</li>
+          <li>這段經文讓你想帶什麼問題到團契？</li>
+        </ol>
+        <details>
+          <summary>教案引導（AI 教練示範）</summary>
+          <p>選一句讓你停下來的經文。先寫下你觀察到的動作，再想想這讓你聯想到誰或哪件事。AI 對話服務待串接。</p>
+        </details>
+      </article>
+      <form class="card" id="reflection-form">
+        <h2>加入討論</h2>
+        <label for="kind">分享類型</label>
+        <select id="kind"><option value="reflection">我的反思</option><option value="question">想討論的問題</option></select>
+        <label for="reflection">你想記下什麼？</label>
+        <textarea id="reflection" maxlength="1500" rows="4" required></textarea>
+        <div class="actions">
+          <button class="button" type="submit">發表至示範討論</button>
+          <button class="button secondary" type="button" id="save-draft">儲存私人草稿</button>
+        </div>
+      </form>
+      <h2>場次討論</h2>
+      <div id="threads" class="stack"></div>
+    </section>
+
+    <section id="light" aria-labelledby="light-title" hidden>
+      <h1 id="light-title">上帝亮光</h1>
+      <div class="stack">
+        <article class="card"><h2>信仰造就課程</h2><p>章節與互動單元待教案上架。</p><a href="#topic">開始本場預習 →</a></article>
+        <article class="card"><h2>靈修筆記</h2><p>外部靈修資源、每日亮光分享、愛心與留言將集中在此。</p><a href="#journal">查看我的草稿 →</a></article>
+        <article class="card"><h2>禱告祝福</h2><p>語音祝福預計保留 72 小時。</p><a href="/liff/deck">前往既有代禱留言板 →</a></article>
+      </div>
+    </section>
+
+    <section id="gatherings" aria-labelledby="gatherings-title" hidden>
+      <h1 id="gatherings-title">聚會消息</h1>
+      <div class="stack">
+        <article class="card"><h2>團契預告</h2><p>查看聚會資訊與既有舉手參與入口。</p><div class="actions"><a href="/liff/news">查看聚會消息 →</a><a href="#topic">加入主題討論 →</a></div></article>
+        <article class="card"><h2>實體活動與地方資源</h2><p>活動詳情、報名、討論和地方聚會點待上架。</p></article>
+      </div>
+    </section>
+
+    <section id="boat" aria-labelledby="boat-title" hidden>
+      <h1 id="boat-title">小船</h1>
+      <article class="card"><h2>從登船口開始</h2><ol><li>完成既有測驗</li><li>查看分流結果與登船口</li><li>進入分配的小組</li></ol><a class="button" href="/liff/">前往既有登船入口</a></article>
+    </section>
+
+    <section id="gifts" aria-labelledby="gifts-title" hidden>
+      <h1 id="gifts-title">恩賜操練</h1>
+      <article class="card"><h2>Lv1–5 航海任務</h2><p>回到既有航海日誌查看任務進度。</p><a href="/liff/log">查看我的任務 →</a></article>
+      <h2 class="section-title">找人幫忙</h2>
+      <p>預計依成員自願開放的協助項目與近期參與顯示名單。</p>
+      <div class="grid traits">
+        <article class="card"><h3>代禱者</h3><p>找人一起禱告</p></article>
+        <article class="card"><h3>關懷者</h3><p>找人一起讀經</p></article>
+        <article class="card"><h3>動員者</h3><p>找人一起籌備活動</p></article>
+      </div>
+    </section>
+
+    <section id="journal" aria-labelledby="journal-title" hidden>
+      <h1 id="journal-title">我的航海日誌</h1>
+      <article class="card">
+        <h2>本場私人草稿</h2>
+        <p id="draft-preview"></p>
+        <a class="button" href="#topic">回到本場預習</a>
+      </article>
+    </section>
+    <p id="status" class="notice" role="status" hidden></p>
+    <noscript><p>請啟用 JavaScript 以使用導覽和示範討論。</p></noscript>
+  </main>
+
+  <nav class="nav" aria-label="主要導覽">
+    <a href="#home">方舟</a><a href="#light">上帝亮光</a><a href="#gatherings">聚會消息</a><a href="#boat">小船</a><a href="#gifts">恩賜操練</a>
+  </nav>
+</body>
+</html>
