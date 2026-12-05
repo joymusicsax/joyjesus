@@ -1,0 +1,361 @@
+(() => {
+  const feedForm = document.querySelector('#feed-form');
+  const feedText = document.querySelector('#feed-text');
+  const feedTextLabel = document.querySelector('#feed-text-label');
+  const feedStatus = document.querySelector('#feed-status');
+  const feedList = document.querySelector('#feed-list');
+  const pagination = document.querySelector('#feed-sentinel');
+  const moreButton = document.querySelector('#feed-more');
+  const publishButton = document.querySelector('#feed-publish');
+  const startButton = document.querySelector('#record-start');
+  const stopButton = document.querySelector('#record-stop');
+  const audioPreview = document.querySelector('#record-preview');
+  const profileForm = document.querySelector('#profile-form');
+  const dateFormat = new Intl.DateTimeFormat('zh-TW', { dateStyle: 'medium', timeStyle: 'short' });
+  const lifetime = 72 * 60 * 60 * 1000;
+  const pageSize = 10;
+  const exampleTime = Date.now();
+  const kinds = { light: '📝 亮光分享', audio: '✝️ 禱告錄音', prayer: '🙏 請求代禱' };
+  const crew = [
+    { nickname: '小恩', city: '臺北市', interests: '讀經、登山', recent: '和小船一起讀完路加福音第十章。', boat: '晨光小船', points: 120, badges: '關懷者' },
+    { nickname: '阿和', city: '臺中市', interests: '木工、攝影', recent: '和夥伴一起準備上週聚會。', boat: '和平小船', points: 85, badges: '動員者' },
+    { nickname: '小滿', city: '高雄市', interests: '音樂、手作', recent: '為小組錄了一段禱告。', boat: '晨光小船', points: 60, badges: '代禱者' },
+    { nickname: '以樂', city: '臺南市', interests: '閱讀、散步', recent: '第一次參加線上團契。', boat: '未登船', points: 10, badges: '尚無徽章' },
+  ];
+  const examples = [
+    ['light', '小恩', '讀到撒馬利亞人的故事，我想到可以先問對方需要什麼，再決定怎麼幫忙。'],
+    ['prayer', '小滿', '這週有一次重要的面談，想請大家為我能平靜表達代禱。'],
+    ['light', '阿和', '謝謝昨晚一起準備聚會的夥伴，有人留下來陪我收拾，我很感動。'],
+    ['light', '以樂', '今天讀經時把最有感的一句寫下來，晚上再看一次，有了新的想法。'],
+    ['prayer', '小恩', '想為正在照顧家人的朋友代禱，求他也能找到休息的時間。'],
+    ['light', '小滿', '小組裡有人願意耐心聽完我的問題，我想把這份耐心也給別人。'],
+    ['light', '阿和', '這次預習讓我注意到，撒馬利亞人除了停下，也安排了後續照顧。'],
+    ['prayer', '以樂', '下週第一次參與服事，求我能安心和夥伴配搭。'],
+    ['light', '小恩', '原來一起讀經，可以從分享自己還不懂的地方開始。'],
+    ['light', '小滿', '今天打電話問候一位久未見面的朋友，謝謝有機會重新聯絡。'],
+    ['prayer', '阿和', '請為新的小船聚會代禱，讓第一次來的人能自在地加入。'],
+    ['light', '以樂', '聚會後把大家的提問再看一遍，發現有人也在想和我一樣的事。'],
+  ].map(([kind, author, body], index) => ({
+    id: 'demo-' + index, kind, author, body, timestamp: exampleTime - (index + 1) * 3600000, demo: true,
+  }));
+  let posts = [];
+  let profile = readProfile();
+  let displayed = 0;
+  let urls = [];
+  let recorder;
+  let currentAudio;
+  let previewUrl;
+  let expiryTimer;
+  let database;
+  let lastAudioMode = false;
+
+  function transact(mode, action) {
+    return new Promise((resolve, reject) => {
+      const transaction = database.transaction('posts', mode);
+      const request = action(transaction.objectStore('posts'));
+      transaction.oncomplete = () => resolve(request.result);
+      transaction.onerror = transaction.onabort = () => reject(transaction.error);
+    });
+  }
+
+  function openDatabase() {
+    return new Promise((resolve, reject) => {
+      const request = indexedDB.open('joyjesus-voyage-feed', 1);
+      request.onupgradeneeded = () => request.result.createObjectStore('posts', { keyPath: 'id' });
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+  }
+
+  function element(tag, text, className) {
+    const node = document.createElement(tag);
+    node.textContent = text;
+    if (className) node.className = className;
+    return node;
+  }
+
+  function allPosts() {
+    return [...posts, ...examples].sort((first, second) => second.timestamp - first.timestamp);
+  }
+
+  function makePost(post) {
+    const article = element('article', '', 'card');
+    article.dataset.postId = post.id;
+    const time = element('time', dateFormat.format(post.timestamp), 'post-date');
+    time.dateTime = new Date(post.timestamp).toISOString();
+    article.append(element('p', kinds[post.kind], 'eyebrow'), element('h3', post.author + (post.demo ? '（示範）' : '')), time);
+    if (post.body) article.append(element('p', post.body, 'post-text'));
+    if (post.audio) {
+      const player = document.createElement('audio');
+      player.controls = true;
+      player.preload = 'none';
+      player.setAttribute('aria-label', post.author + '的禱告錄音');
+      player.src = URL.createObjectURL(post.audio);
+      urls.push(player.src);
+      article.append(player, element('p', '可聆聽至 ' + dateFormat.format(post.timestamp + lifetime), 'post-date'));
+    }
+    return article;
+  }
+
+  function appendPage(limit) {
+    const entries = allPosts();
+    for (const post of entries.slice(displayed, limit)) feedList.append(makePost(post));
+    displayed = Math.min(limit, entries.length);
+    pagination.hidden = displayed >= entries.length;
+  }
+
+  function resetFeed(limit = pageSize) {
+    feedList.replaceChildren();
+    for (const url of urls) URL.revokeObjectURL(url);
+    urls = [];
+    displayed = 0;
+    appendPage(limit);
+  }
+
+  async function purgeExpired() {
+    clearTimeout(expiryTimer);
+    const now = Date.now();
+    const expired = posts.filter(post => post.kind === 'audio' && post.timestamp + lifetime <= now);
+    if (expired.length) {
+      const expiredIds = new Set(expired.map(post => post.id));
+      posts = posts.filter(post => !expiredIds.has(post.id));
+      resetFeed(Math.max(displayed, pageSize));
+      for (const id of expiredIds) {
+        try {
+          await transact('readwrite', store => store.delete(id));
+        } catch {
+          feedStatus.textContent = '已隱藏到期錄音，瀏覽器未能清除其本機資料。';
+        }
+      }
+    }
+    const next = Math.min(...posts.filter(post => post.kind === 'audio').map(post => post.timestamp + lifetime));
+    if (Number.isFinite(next)) expiryTimer = setTimeout(purgeExpired, Math.max(0, next - Date.now()));
+  }
+
+  function updateComposer() {
+    const selected = feedForm.elements['post-kind'].value;
+    const audioMode = selected === 'audio';
+    document.querySelector('#text-fields').hidden = audioMode;
+    document.querySelector('#audio-fields').hidden = !audioMode;
+    feedText.required = !audioMode;
+    feedTextLabel.textContent = selected === 'prayer' ? '你希望大家為什麼禱告？' : '今天有什麼亮光？';
+    if (!audioMode && lastAudioMode && recorder?.state === 'recording') recorder.stop();
+    lastAudioMode = audioMode;
+    publishButton.disabled = audioMode && (!currentAudio || recorder?.state === 'recording');
+  }
+
+  function clearPreview() {
+    currentAudio = undefined;
+    audioPreview.pause();
+    audioPreview.removeAttribute('src');
+    audioPreview.hidden = true;
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    previewUrl = undefined;
+  }
+
+  async function startRecording() {
+    if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
+      feedStatus.textContent = '這個瀏覽器無法使用錄音，請以支援麥克風的 HTTPS 瀏覽器開啟。';
+      return;
+    }
+    let stream;
+    startButton.disabled = true;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (document.querySelector('#home').hidden || feedForm.elements['post-kind'].value !== 'audio') {
+        stream.getTracks().forEach(track => track.stop());
+        startButton.disabled = false;
+        return;
+      }
+      recorder = new MediaRecorder(stream);
+      recorder.start();
+    } catch {
+      stream?.getTracks().forEach(track => track.stop());
+      startButton.disabled = false;
+      feedStatus.textContent = '無法開始錄音。請檢查麥克風權限和裝置。';
+      return;
+    }
+    const chunks = [];
+    const timer = setTimeout(() => {
+      if (recorder.state === 'recording') recorder.stop();
+    }, 3 * 60 * 1000);
+    recorder.addEventListener('dataavailable', event => {
+      if (event.data.size) chunks.push(event.data);
+    });
+    recorder.addEventListener('stop', () => {
+      clearTimeout(timer);
+      stream.getTracks().forEach(track => track.stop());
+      startButton.disabled = false;
+      stopButton.disabled = true;
+      const audio = new Blob(chunks, { type: recorder.mimeType });
+      if (audio.size) {
+        currentAudio = audio;
+        previewUrl = URL.createObjectURL(audio);
+        audioPreview.src = previewUrl;
+        audioPreview.hidden = false;
+      }
+      feedStatus.textContent = audio.size ? '錄音已完成，可先播放確認。' : '沒有收到錄音，請再試一次。';
+      updateComposer();
+    }, { once: true });
+    clearPreview();
+    stopButton.disabled = false;
+    feedStatus.textContent = '錄音中…';
+    updateComposer();
+  }
+
+  async function publishPost(event) {
+    event.preventDefault();
+    const kind = feedForm.elements['post-kind'].value;
+    const body = kind === 'audio' ? '' : feedText.value.trim();
+    if (kind === 'audio' ? !currentAudio : !body) return;
+    const post = {
+      id: crypto.randomUUID(), kind, body, author: profile.nickname || '我', timestamp: Date.now(),
+      ...(kind === 'audio' ? { audio: currentAudio } : {}),
+    };
+    publishButton.disabled = true;
+    try {
+      await transact('readwrite', store => store.add(post));
+      posts.push(post);
+      if (kind === 'audio') clearPreview();
+      else feedText.value = '';
+      resetFeed();
+      await purgeExpired();
+      feedStatus.textContent = '已發佈至此瀏覽器的動態時報。';
+    } catch {
+      feedStatus.textContent = '瀏覽器無法儲存這則貼文，請檢查儲存空間後重試。';
+    } finally {
+      updateComposer();
+    }
+  }
+
+  function readProfile() {
+    const defaults = { nickname: '', city: '', interests: '', recent: '', boat: '未登船', points: 0, badges: '尚無徽章' };
+    try {
+      return { ...defaults, ...JSON.parse(localStorage.getItem('joyjesus-voyage-profile')) };
+    } catch {
+      return defaults;
+    }
+  }
+
+  function openProfile(member, trigger) {
+    const dialog = element('dialog', '', 'crew-dialog');
+    const title = element('h2', member.nickname || '我的名片');
+    title.id = 'member-dialog-title';
+    dialog.setAttribute('aria-labelledby', title.id);
+    dialog.append(title);
+    const details = element('dl', '');
+    for (const [label, value] of [
+      ['居住城市', member.city], ['興趣', member.interests], ['最近事蹟', member.recent],
+      ['所屬小船', member.boat], ['累積積分', String(member.points)], ['徽章', member.badges],
+    ]) {
+      details.append(element('dt', label), element('dd', value || '尚未填寫'));
+    }
+    const close = element('button', '關閉', 'button secondary');
+    close.type = 'button';
+    close.addEventListener('click', () => dialog.close());
+    dialog.append(details, close);
+    dialog.addEventListener('close', () => {
+      dialog.remove();
+      trigger.focus();
+    }, { once: true });
+    document.body.append(dialog);
+    dialog.showModal();
+  }
+
+  function renderCrew() {
+    const strip = document.querySelector('#crew-strip');
+    const list = document.querySelector('#crew-list');
+    strip.replaceChildren();
+    list.replaceChildren();
+    for (const member of [profile, ...crew]) {
+      for (const [container, style] of [[strip, 'crew-chip'], [list, 'crew-row']]) {
+        const name = member.nickname || '我的名片';
+        const card = element('button', '', style);
+        card.type = 'button';
+        const avatar = element('span', name.slice(0, 1), 'avatar');
+        avatar.setAttribute('aria-hidden', 'true');
+        if (member.avatar) {
+          const image = document.createElement('img');
+          image.src = member.avatar;
+          image.alt = '';
+          avatar.replaceChildren(image);
+        }
+        const info = element('span', '');
+        info.append(element('strong', name), element('span', member.boat, 'crew-meta'));
+        info.append(element('span', member.points + ' 分・' + member.badges, 'crew-meta'));
+        card.append(avatar, info);
+        card.addEventListener('click', () => openProfile(member, card));
+        container.append(card);
+      }
+    }
+  }
+
+  for (const key of ['nickname', 'city', 'interests', 'recent']) profileForm.elements[key].value = profile[key];
+  profileForm.addEventListener('submit', async event => {
+    event.preventDefault();
+    const next = { ...profile };
+    const message = document.querySelector('#profile-status');
+    for (const [key, value] of new FormData(profileForm)) next[key] = value.trim();
+    if (!next.nickname) {
+      message.textContent = '請填寫暱稱。';
+      return;
+    }
+    const fileInput = document.querySelector('#profile-avatar');
+    const file = fileInput.files[0];
+    if (file && (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 512 * 1024)) {
+      message.textContent = '請選擇 512 KB 以下的 JPG、PNG 或 WebP 圖檔。';
+      return;
+    }
+    const save = profileForm.querySelector('button');
+    save.disabled = true;
+    try {
+      if (file) {
+        next.avatar = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result);
+          reader.onerror = () => reject(reader.error);
+          reader.readAsDataURL(file);
+        });
+      }
+      localStorage.setItem('joyjesus-voyage-profile', JSON.stringify(next));
+      profile = next;
+      fileInput.value = '';
+      renderCrew();
+      message.textContent = '已更新此瀏覽器的公開名片預覽。';
+    } catch {
+      message.textContent = '瀏覽器無法儲存資料。';
+    } finally {
+      save.disabled = false;
+    }
+  });
+
+  const loadMore = () => appendPage(displayed + pageSize);
+  moreButton.addEventListener('click', loadMore);
+  window.addEventListener('scroll', () => {
+    if (!pagination.hidden && !document.querySelector('#home').hidden &&
+        pagination.getBoundingClientRect().top < window.innerHeight - 85) loadMore();
+  }, { passive: true });
+  window.addEventListener('hashchange', () => {
+    if (document.querySelector('#home').hidden && recorder?.state === 'recording') recorder.stop();
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && database) purgeExpired();
+  });
+  feedForm.addEventListener('change', updateComposer);
+  feedForm.addEventListener('submit', publishPost);
+  startButton.addEventListener('click', startRecording);
+  stopButton.addEventListener('click', () => {
+    if (recorder?.state === 'recording') recorder.stop();
+  });
+
+  renderCrew();
+  resetFeed();
+  openDatabase().then(async db => {
+    database = db;
+    posts = await transact('readonly', store => store.getAll());
+    await purgeExpired();
+    resetFeed();
+  }).catch(() => {
+    feedStatus.textContent = '瀏覽器目前無法開啟本機貼文儲存。';
+  });
+})();

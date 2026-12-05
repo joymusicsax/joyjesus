@@ -42,7 +42,8 @@ function showView(moveFocus) {
   const view = views.find(section => '#' + section.id === location.hash) ?? views[0];
   for (const section of views) section.hidden = section !== view;
   for (const link of document.querySelectorAll('.nav a')) {
-    const active = link.hash === '#' + view.id || (view.id === 'topic' && link.hash === '#gatherings');
+    const active = link.hash === '#' + view.id || (view.id === 'topic' && link.hash === '#gatherings') ||
+      (view.id === 'crew' && link.hash === '#gifts');
     if (active) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   }

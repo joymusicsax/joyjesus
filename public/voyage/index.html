@@ -7,6 +7,7 @@
   <title>揪喜樂・航海日誌</title>
   <link rel="stylesheet" href="./style.css">
   <script src="./app.js" defer></script>
+  <script src="./community.js" defer></script>
 </head>
 <body>
   <header class="masthead">
@@ -14,26 +15,49 @@
     <a href="#journal">我的日誌</a>
   </header>
 
+  <nav class="nav" aria-label="主要導覽">
+    <a href="#home">首頁</a><a href="#light">上帝亮光</a><a href="#gatherings">聚會消息</a><a href="#boat">小船</a><a href="#gifts">船員甲板</a>
+  </nav>
+
   <main id="main">
     <section id="home" aria-labelledby="home-title">
-      <div class="hero">
-        <div class="hero-content">
-          <p class="eyebrow">方舟・本月主題</p>
-          <h1 id="home-title">在同行中<br>學習彼此相愛</h1>
-          <p>從一段經文、一個問題開始，把你讀到的亮光帶進團契。</p>
-          <a class="button" href="#topic">一起討論團契主題 <span aria-hidden="true">↗</span></a>
+      <h1 id="home-title">動態時報</h1>
+      <aside class="card bulletin" aria-labelledby="bulletin-title">
+        <h2 id="bulletin-title">公告欄</h2>
+        <p>本月主題｜在同行中學習彼此相愛（示範）</p>
+        <p>本場讀經｜路加福音 10:25–37・<a href="#topic">團契主題與討論</a></p>
+      </aside>
+
+      <form class="card composer" id="feed-form">
+        <h2>發文</h2>
+        <fieldset class="post-options">
+          <legend>發文類型</legend>
+          <label><input type="radio" name="post-kind" value="light" checked> 📝 亮光分享</label>
+          <label><input type="radio" name="post-kind" value="audio"> ✝️ 禱告錄音</label>
+          <label><input type="radio" name="post-kind" value="prayer"> 🙏 請求代禱</label>
+        </fieldset>
+        <div id="text-fields">
+          <label for="feed-text" id="feed-text-label">今天有什麼亮光？</label>
+          <textarea id="feed-text" rows="3" maxlength="1500" required></textarea>
         </div>
-      </div>
-      <div class="summary card">
-        <div><p class="eyebrow">示範場次</p><h2>聽見彼此的需要</h2><p>路加福音 10:25–37</p></div>
-        <a href="#topic">查看預習與討論 →</a>
-      </div>
-      <div class="grid">
-        <a class="card shortcut" href="#light"><h2>上帝亮光</h2><p>讀經、靈修筆記與禱告</p></a>
-        <a class="card shortcut" href="#gatherings"><h2>聚會消息</h2><p>找下一場聚會與地方資源</p></a>
-        <a class="card shortcut" href="#boat"><h2>小船</h2><p>從登船口找到同行夥伴</p></a>
-        <a class="card shortcut" href="#gifts"><h2>恩賜操練</h2><p>查看任務、積分與找人幫忙</p></a>
-      </div>
+        <div id="audio-fields" hidden>
+          <p>錄音暫存 72 小時，每則最多錄製 3 分鐘。</p>
+          <div class="actions">
+            <button class="button secondary" id="record-start" type="button">開始錄音</button>
+            <button class="button secondary" id="record-stop" type="button" disabled>停止錄音</button>
+          </div>
+          <audio id="record-preview" controls hidden></audio>
+        </div>
+        <div class="actions composer-footer">
+          <p>原型資料只儲存在此瀏覽器</p>
+          <button class="button" id="feed-publish" type="submit">發佈</button>
+        </div>
+        <p id="feed-status" role="status"></p>
+      </form>
+
+      <h2 class="section-title">最新動態</h2>
+      <div class="stack" id="feed-list" aria-live="polite"></div>
+      <div id="feed-sentinel" hidden><button class="button secondary" type="button" id="feed-more">載入更多</button></div>
     </section>
 
     <section id="topic" aria-labelledby="topic-title" hidden>
@@ -91,15 +115,39 @@
     </section>
 
     <section id="gifts" aria-labelledby="gifts-title" hidden>
-      <h1 id="gifts-title">恩賜操練</h1>
-      <article class="card"><h2>Lv1–5 航海任務</h2><p>回到既有航海日誌查看任務進度。</p><a href="/liff/log">查看我的任務 →</a></article>
-      <h2 class="section-title">找人幫忙</h2>
-      <p>預計依成員自願開放的協助項目與近期參與顯示名單。</p>
-      <div class="grid traits">
-        <article class="card"><h3>代禱者</h3><p>找人一起禱告</p></article>
-        <article class="card"><h3>關懷者</h3><p>找人一起讀經</p></article>
-        <article class="card"><h3>動員者</h3><p>找人一起籌備活動</p></article>
-      </div>
+      <h1 id="gifts-title">船員甲板</h1>
+      <section class="card" aria-labelledby="crew-title">
+        <div class="heading-row"><h2 id="crew-title">船員名冊</h2><a href="#crew">顯示全部 →</a></div>
+        <div class="crew-strip" id="crew-strip" aria-label="船員名片"></div>
+        <details id="profile-editor">
+          <summary>編輯我的公開資料</summary>
+          <form id="profile-form">
+            <label for="profile-avatar">頭貼（選填）</label><input id="profile-avatar" type="file" accept="image/jpeg,image/png,image/webp">
+            <label for="profile-name">暱稱</label><input id="profile-name" name="nickname" maxlength="30" required>
+            <label for="profile-city">居住城市</label><input id="profile-city" name="city" maxlength="50">
+            <label for="profile-interests">興趣</label><input id="profile-interests" name="interests" maxlength="100">
+            <label for="profile-recent">最近事蹟</label><textarea id="profile-recent" name="recent" rows="3" maxlength="400"></textarea>
+            <button class="button" type="submit">儲存資料</button>
+            <p role="status" id="profile-status"></p>
+          </form>
+        </details>
+      </section>
+      <section class="card tasks" aria-labelledby="tasks-title">
+        <h2 id="tasks-title">任務列表</h2>
+        <p>以下是各關示範任務。<a href="/liff/log">查看 LINE 航海日誌的正式進度</a></p>
+        <details><summary>第 1 關｜初次登船</summary><ul><li>寫下你的自我介紹</li><li>回應一則代禱訊息</li></ul></details>
+        <details><summary>第 2 關｜開始同行</summary><ul><li>完成小船探索問卷</li><li>分享一則靈修亮光</li></ul></details>
+        <details><summary>第 3 關｜參與團契</summary><ul><li>預習本場經文並提出問題</li><li>參與一場線上聚會</li></ul></details>
+        <details><summary>第 4 關｜操練恩賜</summary><ul><li>錄一段祝福禱告</li><li>在團契中分享一段見證</li></ul></details>
+        <details><summary>第 5 關｜一起帶領</summary><ul><li>與同工共同帶領一個環節</li><li>發起並完成一場同行活動</li></ul></details>
+      </section>
+    </section>
+
+    <section id="crew" aria-labelledby="crew-page-title" hidden>
+      <a href="#gifts">← 返回船員甲板</a>
+      <h1 id="crew-page-title">船員名冊</h1>
+      <p>示範船員與你在此瀏覽器儲存的公開名片。</p>
+      <div class="stack" id="crew-list"></div>
     </section>
 
     <section id="journal" aria-labelledby="journal-title" hidden>
@@ -114,8 +162,5 @@
     <noscript><p>請啟用 JavaScript 以使用導覽和示範討論。</p></noscript>
   </main>
 
-  <nav class="nav" aria-label="主要導覽">
-    <a href="#home">方舟</a><a href="#light">上帝亮光</a><a href="#gatherings">聚會消息</a><a href="#boat">小船</a><a href="#gifts">恩賜操練</a>
-  </nav>
 </body>
 </html>
