@@ -62,7 +62,7 @@ export async function request(path, { auth = false, body, fresh = false } = {}) 
   });
   const data = await response.json().catch(() => null);
   if (!response.ok || !data) {
-    const error = new Error(response.status >= 500 || !data ? '目前無法連線到團契資料，請稍後再試。' : data.error || '操作失敗。');
+    const error = new Error(data?.code === 'VOYAGE_POST_STORAGE' ? '貼文資料庫暫時無法寫入（POST_STORAGE）。' : response.status >= 500 || !data ? '目前無法連線到團契資料，請稍後再試。' : data.error || '操作失敗。');
     error.status = response.status;
     throw error;
   }

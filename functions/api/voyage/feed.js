@@ -10,7 +10,16 @@ export const onRequestGet = handle(async ({ env, request }) => {
 
 export const onRequestPost = handle(async ({ env, request, waitUntil }) => {
   const me = await memberIdentity(env, request);
-  const { post, created } = await publish(env, me, await readJson(request));
+  const input = await readJson(request);
+  let result;
+  try {
+    result = await publish(env, me, input);
+  } catch (error) {
+    if (error.status && error.status < 500) throw error;
+    console.error('Voyage post storage:', error);
+    return json({ error: '貼文資料庫暫時無法寫入。', code: 'VOYAGE_POST_STORAGE' }, 502);
+  }
+  const { post, created } = result;
   if (created && post.audience === 'public' && env.VOYAGE_SHEETS_SERVICE_ACCOUNT && env.VOYAGE_SHEETS_ID && waitUntil) {
     waitUntil(mirrorPost(env, post).catch(error => console.error('Voyage Sheets sync:', error.message)));
   }

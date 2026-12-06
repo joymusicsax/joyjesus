@@ -272,15 +272,16 @@ import { regions } from './modules/places.js';
     updateComposer();
   }
 
-  async function saveComposeDraft() {
+  async function saveComposeDraft({ keepEditor = false } = {}) {
     const draft = {
+      pendingTextOperation,
       id: draftId, kind: feedForm.elements['post-kind'].value, body: feedText.value,
       audience: selectedAudience, audio: currentAudio, timestamp: Date.now(),
     };
     try {
       await transact('readwrite', store => store.put(draft));
       savedDraft = draft;
-      collapseComposer();
+      if (!keepEditor) collapseComposer();
       feedStatus.textContent = '草稿已儲存。';
       await purgeExpired();
     } catch {
@@ -402,7 +403,9 @@ import { regions } from './modules/places.js';
       feedStatus.textContent = kind === 'audio' ? '錄音已儲存至這個裝置的「我的禱告」。' : '貼文已儲存到伺服器。';
     } catch (error) {
       recovery.hidden = false;
-      feedStatus.textContent = error.message + ' 內容已保留，可以重試或儲存草稿。';
+      if (kind !== 'audio' && database) await saveComposeDraft({ keepEditor: true });
+      const retained = kind !== 'audio' && savedDraft?.pendingTextOperation?.operationId === pendingTextOperation?.operationId;
+      feedStatus.textContent = error.message + (retained ? ' 草稿已儲存，可以重試。' : ' 內容已保留，可以重試或儲存草稿。');
     } finally {
       publishing = false;
       progress.hidden = true;
@@ -626,6 +629,7 @@ import { regions } from './modules/places.js';
     feedForm.elements['post-kind'].value = savedDraft.kind;
     selectedAudience = ['friends', 'private'].includes(savedDraft.audience) ? 'private' : 'public';
     feedText.value = savedDraft.body;
+    pendingTextOperation = savedDraft.pendingTextOperation;
     if (savedDraft.audio) setPreview(savedDraft.audio);
     resume.hidden = true;
     updateComposer();
