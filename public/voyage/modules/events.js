@@ -1,3 +1,4 @@
+import { postActions } from './post-actions.js';
 import { replyPanel } from './replies.js';
 import { node, read, write } from './state.js';
 
@@ -136,7 +137,7 @@ async function loadEvents(fresh = false) {
       document.querySelector('#bulletin-event').replaceChildren(node('span', '近期聚會｜' + featured.title), link);
       const topic = iconLink('開啟場次內容：' + featured.title, 'discussion');
       topic.href = link.getAttribute('href');
-      document.querySelector('#topic-source').replaceChildren(node('h2', featured.title), topic, replyPanel('event', featured.id));
+      document.querySelector('#topic-source').replaceChildren(node('h2', featured.title), topic, postActions('event', featured.id, replyPanel('event', featured.id)));
     }
     meetingStatus.textContent = events.length ? '' : '目前沒有已排定的聚會。';
   } catch (error) {
@@ -210,7 +211,7 @@ async function renderDiscussion() {
   }
   if (event.cover) card.append(renderBlock({ type: 'image', url: event.cover }));
   card.append(...event.blocks.map(renderBlock));
-  card.append(replyPanel('event', event.id, activityFor(event).replies));
+  card.append(postActions('event', event.id, replyPanel('event', event.id, activityFor(event).replies)));
   panel.append(card);
 }
 

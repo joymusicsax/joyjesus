@@ -1,5 +1,6 @@
 import { login, request } from './api.js';
-import { node, read, write } from './state.js';
+import { node } from './state.js';
+import { postActions, refreshPostActions } from './post-actions.js';
 
 const load = document.querySelector('#member-prayer-load');
 const list = document.querySelector('#member-prayer-list');
@@ -24,11 +25,6 @@ export function renderLegacyPrayer(post, { timeline = false } = {}) {
   card.append(node('p', post.text, 'post-text'));
   const feedback = node('p', '');
   feedback.setAttribute('role', 'status');
-  const pray = node('button', '', 'button secondary');
-  const key = 'voyage-member-prayer-' + post.id;
-  pray.type = 'button';
-  pray.disabled = read(key, false);
-  pray.textContent = pray.disabled ? '已代禱' : '為你禱告';
   const form = node('form', '');
   const label = node('label', '回應代禱');
   const input = document.createElement('textarea');
@@ -66,18 +62,6 @@ export function renderLegacyPrayer(post, { timeline = false } = {}) {
     }
   }
   history.addEventListener('toggle', loadReplies);
-  pray.addEventListener('click', async () => {
-    pray.disabled = true;
-    try {
-      await request('/api/board/heart', { auth: true, body: { id: post.id } });
-      write(key, true);
-      pray.textContent = '已代禱';
-      document.dispatchEvent(new Event('voyage-official-task-updated'));
-    } catch (error) {
-      feedback.textContent = error.message;
-      pray.disabled = false;
-    }
-  });
   form.addEventListener('submit', async event => {
     event.preventDefault();
     const text = input.value.trim();
@@ -86,6 +70,7 @@ export function renderLegacyPrayer(post, { timeline = false } = {}) {
     try {
       await request('/api/board/replies', { auth: true, body: { post: post.id, text, anon: false } });
       if (input.value.trim() === text) input.value = '';
+      refreshPostActions('legacy', post.id);
       readHistory = false;
       if (history.open) loadReplies();
       feedback.textContent = '已送出回應。';
@@ -96,7 +81,8 @@ export function renderLegacyPrayer(post, { timeline = false } = {}) {
       submit.disabled = false;
     }
   });
-  card.append(pray, history, form, feedback);
+  history.append(form, feedback);
+  card.append(postActions('legacy', post.id, history));
   return card;
 }
 

@@ -1,3 +1,4 @@
+import { openPostShare, postActions } from './modules/post-actions.js';
 import { renderLegacyPrayer } from './modules/member-prayer.js';
 import { giftRadar, giftScale, giftTotal } from './modules/gifts.js';
 import { replyPanel } from './modules/replies.js';
@@ -35,7 +36,7 @@ import { regions } from './modules/places.js';
   const dateFormat = new Intl.DateTimeFormat('zh-TW', { dateStyle: 'medium', timeStyle: 'short' });
   const lifetime = 72 * 60 * 60 * 1000;
   const pageSize = 10;
-  const kinds = { light: '📝 亮光分享', audio: '✝️ 禱告錄音', prayer: '🙏 請求代禱' };
+  const kinds = { light: '📝 亮光分享', audio: '✝️ 禱告錄音', prayer: '🙏 請求代禱', reflection: '團契主題分享' };
   let crew = [];
   let posts = [];
   let sharedPosts = [];
@@ -99,8 +100,7 @@ import { regions } from './modules/places.js';
     const audienceLabel = { private: '・僅限自己', friends: '・限好友' }[post.audience] ?? '';
     article.append(element('p', kinds[post.kind] + audienceLabel, 'eyebrow'), element('h3', post.author), time);
     if (post.body) article.append(element('p', post.body, 'post-text'));
-    if (post.shared) article.append(replyPanel('feed', post.id));
-    else if (post.kind === 'audio') article.append(element('p', '此裝置的錄音', 'post-date'));
+    if (!post.shared && post.kind === 'audio') article.append(element('p', '此裝置的錄音', 'post-date'));
     if (post.audio) {
       const player = document.createElement('audio');
       player.controls = true;
@@ -110,6 +110,9 @@ import { regions } from './modules/places.js';
       urls.push(player.src);
       article.append(player, element('p', '可聆聽至 ' + dateFormat.format(post.timestamp + lifetime), 'post-date'));
     }
+    const thread = post.threadKind || 'feed';
+    article.append(postActions(thread, post.id, post.shared ? replyPanel(thread, post.id) : null,
+      { privatePost: post.audience === 'private', local: !post.shared }));
     return article;
   }
 
@@ -424,6 +427,7 @@ import { regions } from './modules/places.js';
     recovery.hidden = true;
     progress.hidden = false;
     feedStatus.textContent = '正在儲存貼文…';
+    let published;
     try {
       if (kind === 'audio') {
         const post = { id: crypto.randomUUID(), kind, body: '', author: profile?.nickname || '我',
@@ -439,6 +443,7 @@ import { regions } from './modules/places.js';
         }
         const data = await request('/api/voyage/feed', { auth: true, body: pendingTextOperation });
         const post = { ...data.post, shared: true };
+        published = post;
         if (post.audience === 'public') sharedPosts = [post, ...sharedPosts.filter(entry => entry.id !== post.id)];
         mySharedPosts = [post, ...mySharedPosts.filter(entry => entry.id !== post.id)];
         pendingTextOperation = undefined;
@@ -461,7 +466,32 @@ import { regions } from './modules/places.js';
       progress.hidden = true;
       updateComposer();
     }
+    if (published) openPostShare('feed', published.id, {
+      published: true, privatePost: published.audience === 'private',
+    });
   }
+
+  let singleRequest = 0;
+  async function loadSinglePost() {
+    const serial = ++singleRequest;
+    if (location.hash !== '#post') return;
+    const list = document.querySelector('#single-post-content');
+    const share = new URL(location.href).searchParams.get('post') || '';
+    const [kind, threadId] = share.split('.');
+    list.replaceChildren(element('p', '正在載入貼文…'));
+    try {
+      const query = new URLSearchParams({ kind, threadId, post: '1' });
+      const { post } = await request('/api/voyage/interactions?' + query, { auth: true });
+      if (serial !== singleRequest) return;
+      const card = kind === 'legacy' ? renderLegacyPrayer(post, { timeline: true }) :
+        makePost({ ...post, kind: post.kind || 'reflection', shared: true, threadKind: kind });
+      list.replaceChildren(card);
+    } catch (error) {
+      if (serial === singleRequest) list.replaceChildren(element('p', error.message));
+    }
+  }
+  window.addEventListener('hashchange', loadSinglePost);
+  loadSinglePost();
 
   function openProfile(member, trigger) {
     const dialog = element('dialog', '', 'crew-dialog');

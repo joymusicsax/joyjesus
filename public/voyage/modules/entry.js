@@ -14,6 +14,11 @@ async function openVoyage() {
     url.hash = '#boat';
     history.replaceState(history.state, '', url);
   }
+  const share = new URL(location.href);
+  if (registered && !share.hash && /^(feed|legacy|reflection)\.[a-f0-9]{32}$/.test(share.searchParams.get('post') || '')) {
+    share.hash = '#post';
+    history.replaceState(history.state, '', share);
+  }
   await import('../app.js');
   await import('../community.js');
   await import('./index.js');

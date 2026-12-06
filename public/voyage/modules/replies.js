@@ -1,3 +1,4 @@
+import { postActions, refreshPostActions } from './post-actions.js';
 import { request } from './api.js';
 import { node } from './state.js';
 
@@ -43,6 +44,7 @@ export function replyPanel(kind, threadId, localNotes = []) {
     ids.add(entry.id);
     const row = node('article', '', 'reply');
     row.append(node('strong', entry.author), node('p', entry.body));
+    if (kind === 'event') row.append(postActions('reflection', entry.id, replyPanel('reflection', entry.id)));
     list.append(row);
   }
 
@@ -96,6 +98,7 @@ export function replyPanel(kind, threadId, localNotes = []) {
     try {
       const data = await request('/api/voyage/replies', { auth: true, body: { kind, threadId, ...operation } });
       show(data.reply);
+      refreshPostActions(kind, threadId);
       if (text.value.trim() === value) text.value = '';
       operation = undefined;
       status.textContent = '留言已發佈。';

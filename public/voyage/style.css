@@ -191,3 +191,13 @@ audio { display: block; width: 100%; max-width: 26rem; margin-top: .65rem; }
 .member-heading { display: flex; align-items: start; justify-content: space-between; gap: .6rem; }
 .member-heading .button { flex: none; gap: .35rem; padding: .35rem .7rem; }
 .member-heading .marine-icon { width: 1.65rem; height: 1.65rem; }
+.post-actions { display: flex; align-items: center; gap: .35rem; margin-top: .7rem; border-top: 1px solid var(--line); padding-top: .25rem; }
+.post-action { display: inline-flex; justify-content: center; align-items: center; gap: .38rem; min-width: 44px; min-height: 44px; padding: .25rem .65rem; border: 0; border-radius: .55rem; background: transparent; color: var(--sea); font: inherit; cursor: pointer; }
+.post-action svg { width: 1.25rem; height: 1.25rem; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.post-action:hover:not(:disabled), .post-action:focus-visible { background: #e1eeeb; }
+.post-action-heart[aria-pressed="true"] { color: #a92b53; }
+.post-action-heart[aria-pressed="true"] svg { fill: currentColor; }
+.post-action:disabled { opacity: .55; cursor: default; }
+.post-action-comments > summary, .post-action-status:empty { display: none; }
+.post-share input { width: 100%; }
+.post-share .actions { margin-top: .75rem; }
