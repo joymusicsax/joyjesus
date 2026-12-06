@@ -151,7 +151,7 @@ audio { display: block; width: 100%; max-width: 26rem; margin-top: .65rem; }
 .task-row > span:first-child { flex: 1 1 11rem; }
 .task-done { color: var(--sea); font-weight: 700; }
 .task-submission { flex: 1 0 100%; }
-.task-submission button, #member-prayer-load, .member-prayer-post > button { margin-top: .55rem; }
+.task-submission button, #member-prayer-load, #member-prayer-more, .member-prayer-post > button { margin-top: .55rem; }
 .member-prayer-post { border-top: 1px solid var(--line); padding-top: .55rem; }
 .brand { display: inline-flex; align-items: center; gap: .55rem; }
 .icon-link {

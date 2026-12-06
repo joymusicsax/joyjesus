@@ -15,11 +15,15 @@ async function requireMember(env, request) {
 
 export const onRequestGet = handle(async ({ env, request }) => {
   await requireMember(env, request);
-  const kind = new URL(request.url).searchParams.get('kind') === 'ask' ? 'ask' : 'pray';
+  const params = new URL(request.url).searchParams;
+  const kind = params.get('kind') === 'ask' ? 'ask' : 'pray';
+  const cursor = params.get('cursor');
+  if (cursor && cursor.length > 240) throw new HttpError(400, '讀取位置已失效，請重新載入。');
   const r = await notion(env, `databases/${DB.board}/query`, {
     filter: { property: '選擇上面的項目', select: { equals: KIND[kind] } },
     sorts: [{ property: '送出時間', direction: 'descending' }],
     page_size: 50,
+    start_cursor: cursor || undefined,
   });
   const posts = r.results.map((pg) => {
     const anon = P.check(pg, '是否想匿名');
@@ -33,7 +37,7 @@ export const onRequestGet = handle(async ({ env, request }) => {
       time: pg.created_time,
     };
   });
-  return json({ kind, posts });
+  return json({ kind, posts, next: r.has_more ? r.next_cursor : null });
 });
 
 export const onRequestPost = handle(async ({ env, request }) => {
