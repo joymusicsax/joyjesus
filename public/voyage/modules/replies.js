@@ -5,16 +5,23 @@ import { node } from './state.js';
 
 export const discussionLabels = { discussion: '發起討論', comment: '回應', 'reading-question': '提問' };
 
-export function discussionActions(entry, nested = false) {
+export function gatheringTopicLabel(topic) {
+  if (!topic?.date) return topic?.title || '團契討論';
+  const date = topic.date.length === 10 ? topic.date :
+    new Intl.DateTimeFormat('sv-SE', { dateStyle: 'short', timeZone: 'Asia/Taipei' }).format(new Date(topic.date));
+  return [topic.title, date].filter(Boolean).join('｜');
+}
+
+export function discussionActions(entry, nested = false, topic = entry.topic || entry.discussion) {
   const kind = nested ? 'discussion-reply' : 'reflection';
   const threaded = !nested && entry.intent === 'discussion';
   return postActions(kind, entry.id, threaded ? replyPanel(kind, entry.id) : null, {
     heartOnly: !threaded,
-    content: { label: '團契討論', title: entry.author, body: entry.body },
+    content: { label: '團契討論', title: gatheringTopicLabel(topic), meta: entry.author, body: entry.body },
   });
 }
 
-export function replyPanel(kind, threadId, localNotes = []) {
+export function replyPanel(kind, threadId, localNotes = [], topic) {
   const panel = node('details', '', 'shared-replies');
   panel.append(node('summary', '留言'));
   const list = node('div', '');
@@ -60,7 +67,7 @@ export function replyPanel(kind, threadId, localNotes = []) {
     const scoped = ['event', 'series', 'reflection'].includes(kind);
     if (scoped) row.append(' ', node('span', discussionLabels[entry.intent] || '回應', 'event-region'));
     row.append(node('p', entry.body));
-    if (scoped) row.append(discussionActions(entry, kind === 'reflection'));
+    if (scoped) row.append(discussionActions(entry, kind === 'reflection', topic));
     if (scoped && entry.mine) {
       const target = kind === 'reflection' ? 'discussion-reply' : 'reflection';
       row.append(ownPostControls(entry, target, result => {

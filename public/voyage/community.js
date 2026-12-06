@@ -4,7 +4,7 @@ import { shareDestination } from './modules/line-share.js';
 import { openPostShare, postActions } from './modules/post-actions.js';
 import { renderLegacyPrayer } from './modules/member-prayer.js';
 import { giftRadar, giftScale, giftTotal } from './modules/gifts.js';
-import { discussionActions, discussionLabels, replyPanel } from './modules/replies.js';
+import { discussionActions, discussionLabels, gatheringTopicLabel, replyPanel } from './modules/replies.js';
 import { login, request } from './modules/api.js';
 import { regions } from './modules/places.js';
 
@@ -170,16 +170,19 @@ import { regions } from './modules/places.js';
 
   function makeDiscussionPost(post) {
     const article = element('article', '', 'card');
-    const { kind, id, title } = post.discussion;
+    const { kind, id } = post.discussion;
+    const title = gatheringTopicLabel(post.discussion);
     const source = iconLink('返回討論串：' + title, 'discussion');
     source.classList.add('discussion-source');
     source.href = kind === 'reflection' ? shareDestination(kind, id, 'comments') :
       '#' + kind + '-discussion/' + id;
     source.append(element('span', title));
+    const heading = element('h3', '');
+    heading.append(source);
     const date = element('time', dateFormat.format(post.timestamp), 'post-date');
     date.dateTime = new Date(post.timestamp).toISOString();
-    article.append(element('p', '團契主題・' + (discussionLabels[post.intent] || '回應'), 'eyebrow'), source,
-      element('h3', post.author), date, element('p', post.body, 'post-text'), discussionActions(post, kind === 'reflection'));
+    article.append(element('p', '團契主題・' + (discussionLabels[post.intent] || '回應'), 'eyebrow'), heading,
+      element('p', post.author, 'post-date'), date, element('p', post.body, 'post-text'), discussionActions(post, kind === 'reflection'));
     if (post.mine) article.append(ownPostControls(post, kind === 'reflection' ? 'discussion-reply' : 'reflection',
       result => applyPostChange(post, result, article)));
     return article;

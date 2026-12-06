@@ -173,7 +173,7 @@ async function loadEvents(fresh = false) {
       const topic = iconLink('開啟場次內容：' + featured.title, 'discussion');
       topic.href = '#event-discussion/' + featured.id;
       document.querySelector('#topic-source').replaceChildren(node('h2', featured.title), topic,
-        postActions('event', featured.id, replyPanel('event', featured.id), eventShareOptions(featured)));
+        postActions('event', featured.id, replyPanel('event', featured.id, [], featured), eventShareOptions(featured)));
     }
     meetingStatus.textContent = events.length ? '' : '目前沒有已排定的聚會。';
   } catch (error) {
@@ -312,7 +312,7 @@ async function renderDiscussion() {
       if (serial !== discussionRequest) return;
       heading.textContent = week.topic || '第 ' + week.n + ' 週';
       const card = node('article', '', 'card');
-      const comments = replyPanel('series', thread);
+      const comments = replyPanel('series', thread, [], { title: heading.textContent, date: week.date });
       card.append(node('p', week.series + '・' + week.date, 'eyebrow'), comments);
       panel.replaceChildren(card);
       comments.open = true;
@@ -358,7 +358,7 @@ async function renderDiscussion() {
   if (event.cover) card.append(renderBlock({ type: 'image', url: event.cover }));
   card.append(...event.blocks.map(renderBlock));
   const options = eventShareOptions(event);
-  const comments = replyPanel('event', event.id, activityFor(event).replies);
+  const comments = replyPanel('event', event.id, activityFor(event).replies, { title: event.title, date: event.startsAt || event.date });
   if (options.shareKind === 'activity' && (event.startsAt || event.date)) {
     const join = node('button', '', 'button secondary');
     join.type = 'button';
