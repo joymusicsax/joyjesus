@@ -128,6 +128,31 @@
     displayed = 0;
     appendPage(limit);
     renderBoatFeed();
+    const prayers = document.querySelector('#prayer-feed');
+    const prayerPosts = allPosts().filter(post => post.kind !== 'light' && post.audience !== 'friends');
+    prayers.replaceChildren(...(prayerPosts.length ? prayerPosts.map(post => {
+      const article = makePost(post);
+      const response = element('button', '為你禱告', 'button secondary prayer-response');
+      response.type = 'button';
+      const key = 'voyage-prayer-response-' + post.id;
+      try {
+        response.disabled = localStorage.getItem(key) === 'yes';
+      } catch {
+        // The action below reports a storage failure.
+      }
+      if (response.disabled) response.textContent = '已代禱';
+      response.addEventListener('click', () => {
+        try {
+          localStorage.setItem(key, 'yes');
+          response.textContent = '已代禱';
+          response.disabled = true;
+        } catch {
+          response.textContent = '無法儲存，請重試';
+        }
+      });
+      article.append(response);
+      return article;
+    }) : [element('p', '目前沒有代禱或語音祝福。')]));
     for (const [id, predicate] of [
       ['#my-interactions', post => post.kind === 'light'],
       ['#my-prayers', post => post.kind !== 'light'],
@@ -541,6 +566,18 @@
   stopButton.addEventListener('click', () => {
     if (recorder?.state === 'recording') recorder.stop();
   });
+
+  document.addEventListener('voyage-profile-updated', () => {
+    profile = readProfile();
+    renderCrew();
+    resetFeed(Math.max(displayed, pageSize));
+  });
+  for (const link of document.querySelectorAll('[data-compose]')) {
+    link.addEventListener('click', () => {
+      feedForm.elements['post-kind'].value = link.dataset.compose;
+      updateComposer();
+    });
+  }
 
   renderCrew();
   resetFeed();

@@ -39,7 +39,6 @@ function persist(message) {
 }
 
 const memberActions = {
-  '#start-event': '發起活動',
   '#start-challenge': '發起挑戰',
   '#join-team': '成為同工',
   '#giving': '參與奉獻',
@@ -78,9 +77,9 @@ function showView(moveFocus) {
   }
   for (const section of views) section.hidden = section !== view;
   for (const link of document.querySelectorAll('.nav a')) {
-    const active = link.hash === '#' + view.id || (view.id === 'topic' && link.hash === '#gatherings') ||
+    const active = link.hash === '#' + view.id || (['topic', 'start-event'].includes(view.id) && link.hash === '#gatherings') ||
       (view.id === 'crew' && link.hash === '#gifts') ||
-      (['light', 'my-boat', 'mailbox', 'journal', 'interactions', 'prayers', 'member-action'].includes(view.id) && link.hash === '#member');
+      (['light', 'courses', 'prayer-board', 'my-boat', 'mailbox', 'journal', 'interactions', 'prayers', 'member-action'].includes(view.id) && link.hash === '#member');
     if (active) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   }

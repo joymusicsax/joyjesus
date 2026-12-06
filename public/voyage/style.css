@@ -123,3 +123,7 @@ audio { display: block; width: 100%; max-width: 26rem; margin-top: .65rem; }
 .audience-options { border: 0; margin: .55rem 0; padding: 0; }
 .audience-options label { display: flex; align-items: center; gap: .5rem; min-height: 44px; margin: 0; cursor: pointer; }
 .audience-options input { accent-color: var(--sea); }
+.module-check { display: flex; align-items: baseline; gap: .55rem; font-weight: 500; }
+.module-check input { flex: 0 0 auto; accent-color: var(--sea); }
+.event-item { margin-top: .65rem; border-top: 1px solid var(--line); padding-top: .65rem; }
+#boat-quiz button, #board-boat, .prayer-response, #prayer-feed { margin-top: .65rem; }

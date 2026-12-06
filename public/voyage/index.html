@@ -9,6 +9,7 @@
   <script src="./app.js" defer></script>
   <script src="./community.js" defer></script>
   <script src="./mailbox.js" defer></script>
+  <script src="./modules/index.js" type="module"></script>
 </head>
 <body>
   <header class="masthead">
@@ -88,7 +89,10 @@
         </ol>
         <details>
           <summary>教案引導（AI 教練示範）</summary>
-          <p>選一句讓你停下來的經文。先寫下你觀察到的動作，再想想這讓你聯想到誰或哪件事。AI 對話服務待串接。</p>
+          <p>選一句讓你停下來的經文。先寫下你觀察到的動作，再想想這讓你聯想到誰或哪件事。你也可以選一種提問方向，再把自己的想法寫進下方反思。</p>
+          <label for="coach-focus">預習引導方向</label>
+          <select id="coach-focus"><option value="observe">觀察經文</option><option value="connect">連結生活</option><option value="ask">形成討論問題</option></select>
+          <p id="coach-prompt" role="status"></p>
         </details>
       </article>
       <form class="card" id="reflection-form">
@@ -204,6 +208,19 @@
       <div class="stack" id="my-prayers"></div>
     </section>
 
+    <section id="start-event" aria-labelledby="new-event-title" hidden>
+      <a href="#member">← 會員中心</a>
+      <h1 id="new-event-title">發起活動</h1>
+      <form class="card" id="event-form">
+        <label for="event-title">活動名稱</label><input id="event-title" name="title" maxlength="80" required>
+        <label for="event-date">日期與時間</label><input id="event-date" name="date" type="datetime-local" required>
+        <label for="event-place">地點或線上連結</label><input id="event-place" name="place" maxlength="300" required>
+        <label for="event-notes">活動介紹</label><textarea id="event-notes" name="notes" maxlength="1500" rows="4" required></textarea>
+        <div class="actions"><button class="button" type="submit">儲存活動</button><a href="#gatherings">查看聚會消息</a></div>
+        <p id="event-status" role="status"></p>
+      </form>
+    </section>
+
     <section id="member-action" aria-labelledby="member-action-title" hidden>
       <a href="#member">← 會員中心</a>
       <h1 id="member-action-title">參與團契</h1>
@@ -221,23 +238,64 @@
       <a href="#member">← 會員中心</a>
       <h1 id="light-title">上帝亮光</h1>
       <div class="stack">
-        <article class="card"><h2>信仰造就課程</h2><p>章節與互動單元待教案上架。</p><a href="#topic">開始本場預習 →</a></article>
-        <article class="card"><h2>靈修筆記</h2><p>外部靈修資源、每日亮光分享、愛心與留言將集中在此。</p><a href="#journal">查看我的草稿 →</a></article>
-        <article class="card"><h2>禱告祝福</h2><p>語音祝福預計保留 72 小時。</p><a href="/liff/deck">前往既有代禱留言板 →</a></article>
+        <article class="card"><h2>信仰造就課程</h2><p>跟著單元練習觀察經文、連結生活和提出問題。</p><a href="#courses">查看課程章節 →</a></article>
+        <article class="card"><h2>靈修筆記</h2><div class="actions"><a href="#home" data-compose="light">分享每日亮光</a><a href="#interactions">查看我的分享</a><a href="#journal">查看預習草稿</a></div></article>
+        <article class="card"><h2>禱告祝福</h2><p>語音祝福暫存 72 小時。</p><a href="#prayer-board">開啟禱告板 →</a></article>
       </div>
+    </section>
+
+    <section id="courses" aria-labelledby="courses-title" hidden>
+      <a href="#light">← 上帝亮光</a>
+      <h1 id="courses-title">信仰造就課程</h1>
+      <div class="stack" id="course-list"></div>
+    </section>
+
+    <section id="prayer-board" aria-labelledby="prayer-board-title" hidden>
+      <a href="#light">← 上帝亮光</a>
+      <h1 id="prayer-board-title">禱告祝福</h1>
+      <div class="actions"><a href="#home" data-compose="audio">錄製禱告祝福</a><a href="#home" data-compose="prayer">提出代禱請求</a><a href="#prayers">我的禱告</a></div>
+      <div class="stack" id="prayer-feed"></div>
     </section>
 
     <section id="gatherings" aria-labelledby="gatherings-title" hidden>
       <h1 id="gatherings-title">聚會消息</h1>
       <div class="stack">
-        <article class="card"><h2>團契預告</h2><p>查看聚會資訊與既有舉手參與入口。</p><div class="actions"><a href="/liff/news">查看聚會消息 →</a><a href="#topic">加入主題討論 →</a></div></article>
-        <article class="card"><h2>實體活動與地方資源</h2><p>活動詳情、報名、討論和地方聚會點待上架。</p></article>
+        <article class="card">
+          <p class="eyebrow">示範團契・線上聚會</p>
+          <h2>聽見彼此的需要</h2>
+          <p>路加福音 10:25–37</p>
+          <div class="actions"><button class="button secondary" type="button" id="raise-hand" aria-pressed="false">舉手參與</button><a href="#topic">加入主題討論 →</a></div>
+          <p id="meeting-status" role="status"></p>
+          <p>正式 Zoom 連結與場次時間由同工發布。</p>
+        </article>
+        <section class="card" aria-labelledby="local-events-title">
+          <div class="heading-row"><h2 id="local-events-title">實體活動與地方資源</h2><a href="#start-event">發起活動 →</a></div>
+          <p>展開活動可看地點、報名及留言。示範地點供試用流程。</p>
+          <div id="event-list"></div>
+        </section>
       </div>
     </section>
 
     <section id="boat" aria-labelledby="boat-title" hidden>
       <h1 id="boat-title">小船</h1>
-      <article class="card"><h2>從登船口開始</h2><ol><li>完成既有測驗</li><li>查看分流結果與登船口</li><li>進入分配的小組</li></ol><a class="button" href="/liff/">前往既有登船入口</a></article>
+      <div class="stack">
+        <form class="card" id="boat-quiz">
+          <h2>登船測驗</h2>
+          <label for="boat-interest">想和夥伴一起做什麼？</label>
+          <select id="boat-interest" name="interest" required>
+            <option value="">請選擇</option><option value="晨光小船">讀經、禱告和分享</option><option value="和平小船">籌備活動和服事</option>
+          </select>
+          <button class="button" type="submit">查看分流結果</button>
+        </form>
+        <article class="card" id="boat-result" hidden>
+          <h2>登船口</h2><p id="boat-result-name"></p>
+          <button class="button" type="button" id="board-boat">確認登船</button>
+        </article>
+        <article class="card" id="boat-membership" hidden>
+          <h2 id="boarded-boat"></h2><a href="#my-boat">查看我的小船 →</a>
+        </article>
+        <p id="boat-status" role="status"></p>
+      </div>
     </section>
 
     <section id="gifts" aria-labelledby="gifts-title" hidden>
@@ -248,12 +306,8 @@
       </section>
       <section class="card tasks" aria-labelledby="tasks-title">
         <h2 id="tasks-title">任務列表</h2>
-        <p>以下是各關示範任務。<a href="/liff/log">查看 LINE 航海日誌的正式進度</a></p>
-        <details><summary>第 1 關｜初次登船</summary><ul><li>寫下你的自我介紹</li><li>回應一則代禱訊息</li></ul></details>
-        <details><summary>第 2 關｜開始同行</summary><ul><li>完成小船探索問卷</li><li>分享一則靈修亮光</li></ul></details>
-        <details><summary>第 3 關｜參與團契</summary><ul><li>預習本場經文並提出問題</li><li>參與一場線上聚會</li></ul></details>
-        <details><summary>第 4 關｜操練恩賜</summary><ul><li>錄一段祝福禱告</li><li>在團契中分享一段見證</li></ul></details>
-        <details><summary>第 5 關｜一起帶領</summary><ul><li>與同工共同帶領一個環節</li><li>發起並完成一場同行活動</li></ul></details>
+        <p id="task-progress" role="status"></p>
+        <div id="task-list"></div>
       </section>
     </section>
 
