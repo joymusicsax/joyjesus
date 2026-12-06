@@ -11,6 +11,8 @@ import { regions } from './modules/places.js';
   const bodyPanel = document.querySelector('#compose-body');
   const audienceDialog = document.querySelector('#audience-dialog');
   const audience = document.querySelector('#audience-form').elements['audience'];
+  const anonymousOption = document.querySelector('#prayer-anonymous-option');
+  const anonymousInput = document.querySelector('#prayer-anonymous');
   const closeComposer = document.querySelector('#close-compose');
   const suggestions = document.querySelector('#feed-suggestions');
   const count = document.querySelector('#feed-count');
@@ -57,6 +59,7 @@ import { regions } from './modules/places.js';
   let savedDraft;
   let publishing = false;
   let selectedAudience = 'public';
+  let selectedAnonymous = false;
   let assignedBoat;
 
   function transact(mode, action) {
@@ -291,6 +294,7 @@ import { regions } from './modules/places.js';
   function collapseComposer() {
     feedForm.reset();
     selectedAudience = 'public';
+    selectedAnonymous = false;
     suggestions.hidden = true;
     clearPreview();
     recovery.hidden = true;
@@ -302,7 +306,7 @@ import { regions } from './modules/places.js';
     const draft = {
       pendingTextOperation,
       id: draftId, kind: feedForm.elements['post-kind'].value, body: feedText.value,
-      audience: selectedAudience, audio: currentAudio, timestamp: Date.now(),
+      audience: selectedAudience, anonymous: selectedAnonymous, audio: currentAudio, timestamp: Date.now(),
     };
     try {
       await transact('readwrite', store => store.put(draft));
@@ -427,9 +431,11 @@ import { regions } from './modules/places.js';
         await transact('readwrite', store => store.add(post));
         posts.push(post);
       } else {
+        const anonymous = kind === 'prayer' && selectedAnonymous;
         if (!pendingTextOperation || pendingTextOperation.text !== text ||
-          pendingTextOperation.kind !== kind || pendingTextOperation.audience !== selectedAudience) {
-          pendingTextOperation = { operationId: crypto.randomUUID(), text, kind, audience: selectedAudience };
+          pendingTextOperation.kind !== kind || pendingTextOperation.audience !== selectedAudience ||
+          Boolean(pendingTextOperation.anonymous) !== anonymous) {
+          pendingTextOperation = { operationId: crypto.randomUUID(), text, kind, audience: selectedAudience, anonymous };
         }
         const data = await request('/api/voyage/feed', { auth: true, body: pendingTextOperation });
         const post = { ...data.post, shared: true };
@@ -645,83 +651,374 @@ import { regions } from './modules/places.js';
     if (event.key === 'Escape') suggestions.hidden = true;
     if (event.key.startsWith('Arrow')) updateSuggestions();
   });
-  feedText.addEventListener('click', updateSuggestions);
-  closeComposer.addEventListener('click', () => {
-    if (recorder?.state === 'recording') {
-      feedStatus.textContent = '請先停止錄音。';
-      return;
-    }
-    if (feedText.value.trim() || currentAudio) {
-      confirmation.returnValue = 'continue';
-      confirmation.showModal();
-    } else collapseComposer();
-  });
-  confirmation.addEventListener('close', async () => {
-    if (confirmation.returnValue === 'save') await saveComposeDraft();
-    if (confirmation.returnValue === 'discard') {
-      try {
-        if (savedDraft) await transact('readwrite', store => store.delete(draftId));
-        savedDraft = undefined;
-        collapseComposer();
-        feedStatus.textContent = '已捨棄草稿。';
-      } catch {
-        feedStatus.textContent = '無法捨棄草稿，內容仍保留在編輯區。';
-      }
-    }
-  });
-  resume.addEventListener('click', () => {
-    feedForm.elements['post-kind'].value = savedDraft.kind;
-    selectedAudience = ['friends', 'private'].includes(savedDraft.audience) ? 'private' : 'public';
-    feedText.value = savedDraft.body;
-    pendingTextOperation = savedDraft.pendingTextOperation;
-    if (savedDraft.audio) setPreview(savedDraft.audio);
-    resume.hidden = true;
-    updateComposer();
-  });
-  removeRecording.addEventListener('click', () => {
-    clearPreview();
-    updateComposer();
-  });
-  document.querySelector('#save-failed-compose').addEventListener('click', saveComposeDraft);
-  feedForm.addEventListener('submit', event => {
-    event.preventDefault();
-    if (publishButton.disabled || audienceDialog.open) return;
-    if (feedForm.elements['post-kind'].value === 'audio') { publishPost(); return; }
-    audienceDialog.returnValue = 'cancel';
-    audience.value = selectedAudience;
-    audienceDialog.showModal();
-  });
-  audienceDialog.addEventListener('close', () => {
-    if (audienceDialog.returnValue !== 'publish') return;
-    selectedAudience = audience.value;
-    publishPost();
-  });
-  startButton.addEventListener('click', startRecording);
-  stopButton.addEventListener('click', () => {
-    if (recorder?.state === 'recording') recorder.stop();
-  });
+  feedText.…985 tokens truncated…c="./modules/entry.js" type="module"></script>
+</head>
+<body>
+  <section class="line-gate" id="line-gate" aria-labelledby="line-gate-title">
+    <div class="line-gate-scene" aria-hidden="true">
+      <span class="line-gate-sun"></span>
+      <svg class="line-gate-boat" focusable="false"><use href="./assets/icons.svg#boat"></use></svg>
+    </div>
+    <div class="line-gate-content">
+      <h1 id="line-gate-title" tabindex="-1">揪喜樂<br>航海日誌</h1>
+      <p>連結 LINE 帳號，帶上你的船員紀錄一起出發。</p>
+      <button class="line-sign-in" id="line-gate-sign-in" type="button" disabled>使用 LINE 登入</button>
+      <p class="line-gate-status" id="line-gate-status" role="status">正在檢查 LINE 登入狀態…</p>
+      <noscript><p>請啟用 JavaScript 以連結 LINE 帳號。</p></noscript>
+    </div>
+  </section>
 
-  for (const link of document.querySelectorAll('[data-compose]')) {
-    link.addEventListener('click', () => {
-      feedForm.elements['post-kind'].value = link.dataset.compose;
-      updateComposer();
-    });
-  }
+  <div id="voyage-app" hidden>
+  <header class="masthead">
+    <div class="brand"><a href="#home" aria-label="揪喜樂首頁" title="揪喜樂首頁" class="icon-link"><svg class="link-icon marine-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#ocean"></use></svg></a><span>揪喜樂 <small>航海日誌</small></span></div>
+  </header>
+  <template id="nav-avatar-default"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#people"></use></svg></template>
 
-  renderCrew();
-  refreshForRoute();
-  resetFeed();
-  loadShared();
-  if (['#prayers', '#interactions'].includes(location.hash)) loadMine();
-  openDatabase().then(async db => {
-    database = db;
-    const stored = await transact('readonly', store => store.getAll());
-    savedDraft = stored.find(post => post.id === draftId);
-    resume.hidden = !savedDraft;
-    posts = stored.filter(post => post.id !== draftId && !post.demo);
-    await purgeExpired();
-    resetFeed();
-  }).catch(() => {
-    feedStatus.textContent = '瀏覽器目前無法開啟本機貼文儲存。';
-  });
-})();
+  <nav class="nav" aria-label="主要導覽">
+    <a href="#home" class="icon-link" aria-label="首頁" title="首頁"><svg class="link-icon marine-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#ocean"></use></svg><span class="shortcut-label">首頁</span></a>
+    <a href="#gatherings" class="icon-link" aria-label="聚會消息" title="聚會消息"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#calendar"></use></svg><span class="shortcut-label">聚會消息</span></a>
+    <a href="#gifts" class="icon-link" aria-label="船員甲板" title="船員甲板"><svg class="link-icon marine-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#fishing-boat"></use></svg><span class="shortcut-label">船員甲板</span></a>
+    <a href="#member" class="icon-link" aria-label="會員中心" title="會員中心"><span id="nav-avatar" class="avatar" aria-hidden="true"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#people"></use></svg></span><span class="shortcut-label">會員中心</span></a>
+  </nav>
+
+  <main id="main">
+    <section id="home" aria-labelledby="home-title">
+      <h1 id="home-title" class="visually-hidden">首頁</h1>
+      <aside class="card bulletin" aria-labelledby="bulletin-title">
+        <h2 id="bulletin-title">公告欄</h2>
+        <p id="bulletin-event"><a href="#gatherings" class="icon-link" aria-label="查看聚會消息" title="查看聚會消息"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#calendar"></use></svg></a></p>
+        <p><a href="#topic" class="icon-link" aria-label="團契主題預習與討論" title="團契主題預習與討論"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#discussion"></use></svg></a></p>
+      </aside>
+
+      <form class="card composer" id="feed-form">
+        <div class="compose-heading">
+          <h2>發文</h2>
+          <button class="compose-close" id="close-compose" type="button" aria-label="關閉發文" hidden>×</button>
+        </div>
+        <fieldset class="post-options">
+          <legend class="visually-hidden">發文類型</legend>
+          <label><input type="radio" name="post-kind" value="light" aria-label="亮光分享"><span aria-hidden="true">📝</span><span class="kind-label">亮光分享</span></label>
+          <label><input type="radio" name="post-kind" value="audio" aria-label="禱告錄音"><span aria-hidden="true">✝️</span><span class="kind-label">禱告錄音</span></label>
+          <label><input type="radio" name="post-kind" value="prayer" aria-label="請求代禱"><span aria-hidden="true">🙏</span><span class="kind-label">請求代禱</span></label>
+        </fieldset>
+        <div id="compose-body" hidden>
+        <div id="text-fields">
+          <label for="feed-text" id="feed-text-label">今天有什麼亮光？</label>
+          <textarea id="feed-text" rows="2" aria-describedby="feed-count"></textarea>
+          <div id="feed-suggestions" class="actions" role="group" aria-label="名稱與標籤建議" hidden></div>
+          <p class="post-date" id="feed-count">0 / 1500</p>
+        </div>
+        <div id="audio-fields" hidden>
+          <p>錄音暫存 72 小時，每則最多錄製 3 分鐘。</p>
+          <div class="actions">
+            <button class="button secondary" id="record-start" type="button">開始錄音</button>
+            <button class="button secondary" id="record-stop" type="button" disabled>停止錄音</button>
+          </div>
+          <audio id="record-preview" controls hidden></audio>
+          <button class="button secondary" id="record-remove" type="button" hidden>移除錄音</button>
+        </div>
+        <div class="compose-footer">
+          <p class="post-date">草稿及錄音只儲存在此裝置，文字貼文可跨裝置讀取。</p>
+          <button class="button" id="feed-publish" type="submit" disabled>發佈</button>
+        </div>
+        </div>
+        <button class="button secondary" id="resume-compose" type="button" hidden>繼續編輯草稿</button>
+        <div id="feed-recovery" class="actions" hidden>
+          <button class="button" type="submit">重新發佈</button>
+          <button class="button secondary" id="save-failed-compose" type="button">儲存草稿</button>
+        </div>
+        <progress id="feed-progress" aria-label="貼文儲存中" hidden></progress>
+        <p id="feed-status" role="status"></p>
+      </form>
+
+      <h2 class="section-title">最新動態</h2>
+      <p id="timeline-load-status" role="status"></p>
+      <div class="stack" id="feed-list" aria-live="polite"></div>
+      <div id="feed-sentinel" hidden><button class="button secondary" type="button" id="feed-more">載入更多</button></div>
+    </section>
+
+    <section id="topic" aria-labelledby="topic-title" hidden>
+      <h1 id="topic-title">一起討論團契主題</h1>
+      <div class="card" id="topic-source"><p>聚會內容請至聚會消息查看。</p></div>
+      <p class="notice">這裡的預習筆記只儲存在此瀏覽器。</p>
+      <form class="card" id="reflection-form">
+        <h2>記下預習想法</h2>
+        <label for="kind">分享類型</label>
+        <select id="kind"><option value="reflection">我的反思</option><option value="question">想討論的問題</option></select>
+        <label for="reflection">你想記下什麼？</label>
+        <textarea id="reflection" maxlength="1500" rows="4" required></textarea>
+        <div class="actions">
+          <button class="button" type="submit">儲存預習筆記</button>
+          <button class="button secondary" type="button" id="save-draft">儲存私人草稿</button>
+        </div>
+      </form>
+      <h2>我的預習筆記</h2>
+      <div id="threads" class="stack"></div>
+    </section>
+
+    <section id="member" aria-labelledby="member-title" hidden>
+      <h1 id="member-title">會員中心</h1>
+      <div class="stack">
+        <section class="card" aria-labelledby="my-card-title">
+          <h2 id="my-card-title">我的名片</h2>
+          <div id="my-card"></div>
+          <button class="button secondary" id="member-profile-login" type="button">LINE 登入／重新讀取名片</button>
+          <p id="member-profile-status" role="status"></p>
+          <details id="profile-editor" hidden>
+            <summary>編輯自我介紹</summary>
+            <form id="profile-form">
+              <label for="profile-name">暱稱</label><input id="profile-name" name="nick" maxlength="20" required>
+              <label for="profile-city">居住地區</label><select id="profile-city" name="place" required></select>
+              <div id="profile-other" hidden><label for="profile-place-other">國家或城市</label><input id="profile-place-other" name="placeOther" maxlength="30"></div>
+              <label for="profile-scope">介紹公開範圍</label><select id="profile-scope" name="scope"><option>只給船長</option><option>同船</option><option>全團契</option></select>
+              <label for="profile-intro">自我介紹</label><textarea id="profile-intro" name="intro" rows="3" maxlength="500"></textarea>
+              <button class="button" type="submit">儲存資料</button>
+              <p role="status" id="profile-status"></p>
+            </form>
+          </details>
+        </section>
+        <nav class="card member-links" aria-label="我的內容">
+          <a href="#light" class="icon-link" aria-label="上帝亮光" title="上帝亮光"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#sun"></use></svg><span class="shortcut-label">上帝亮光</span></a>
+          <a href="#my-boat" class="icon-link" aria-label="我的小船" title="我的小船"><svg class="link-icon marine-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#boat"></use></svg><span class="shortcut-label">我的小船</span></a>
+          <a href="#mailbox" class="icon-link" aria-label="站內信箱" title="站內信箱"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#mail"></use></svg><span class="shortcut-label">站內信箱</span></a>
+        </nav>
+        <nav class="card member-links" aria-label="發起">
+          <a href="#start-event" class="icon-link" aria-label="發起活動" title="發起活動"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#calendar-add"></use></svg><span class="shortcut-label">發起活動</span></a>
+          <a href="#start-service" class="icon-link" aria-label="發起服務" title="發起服務"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#heart"></use></svg><span class="shortcut-label">發起服務</span></a>
+          <a href="#topic" class="icon-link" aria-label="發起討論" title="發起討論"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#discussion"></use></svg><span class="shortcut-label">發起討論</span></a>
+          <a href="#start-challenge" class="icon-link" aria-label="發起挑戰" title="發起挑戰"><svg class="link-icon marine-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#fishing"></use></svg><span class="shortcut-label">發起挑戰</span></a>
+        </nav>
+        <nav class="card member-links" aria-label="參與團契">
+          <a href="#join-team" class="icon-link" aria-label="成為同工" title="成為同工"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#people"></use></svg><span class="shortcut-label">成為同工</span></a>
+          <a href="#giving" class="icon-link" aria-label="參與奉獻" title="參與奉獻"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#heart"></use></svg><span class="shortcut-label">參與奉獻</span></a>
+          <a href="#feedback" class="icon-link" aria-label="意見留言" title="意見留言"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#compose"></use></svg><span class="shortcut-label">意見留言</span></a>
+        </nav>
+      </div>
+    </section>
+
+    <section id="my-boat" aria-labelledby="my-boat-title" hidden>
+      <a href="#member" class="icon-link" aria-label="返回會員中心" title="返回會員中心"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#back"></use></svg></a>
+      <h1 id="my-boat-title">我的小船</h1>
+      <p id="boat-feed-description"></p>
+      <div class="stack" id="boat-feed"></div>
+      <div class="card" id="boat-account">
+        <div class="actions"><button class="button secondary" id="boat-login" type="button">LINE 登入／重新整理</button><a id="boat-line-entry" hidden class="icon-link" aria-label="加入登船口 LINE 群組" title="加入登船口 LINE 群組"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#sign-in"></use></svg></a></div>
+        <p id="boat-account-status" role="status"></p>
+        <div class="actions">
+          <a href="#survey-small" class="icon-link" aria-label="填寫小船問卷" title="填寫小船問卷"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#clipboard"></use></svg></a><a href="#survey-big" class="icon-link" aria-label="填寫大船問卷" title="填寫大船問卷"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#book"></use></svg></a>
+          <a href="#boat" id="take-boat-quiz" hidden class="icon-link" aria-label="先做分船測驗" title="先做分船測驗"><svg class="link-icon marine-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#boat"></use></svg></a>
+        </div>
+        <p id="survey-progress"></p>
+      </div>
+    </section>
+
+    <section id="mailbox" aria-labelledby="mailbox-title" hidden>
+      <a href="#member" class="icon-link" aria-label="返回會員中心" title="返回會員中心"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#back"></use></svg></a>
+      <h1 id="mailbox-title">站內信箱</h1>
+      <p>舊版沒有站內信資料，正式站內信功能尚未啟用。</p>
+    </section>
+
+    <section id="interactions" aria-labelledby="interactions-title" hidden>
+      <a href="#member" class="icon-link" aria-label="返回會員中心" title="返回會員中心"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#back"></use></svg></a>
+      <h1 id="interactions-title">互動紀錄</h1>
+      <div class="stack" id="my-interactions"></div>
+      <p><a href="#journal" class="icon-link" aria-label="查看我的航海日誌與預習草稿" title="查看我的航海日誌與預習草稿"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#book"></use></svg></a></p>
+    </section>
+
+    <section id="prayers" aria-labelledby="prayers-title" hidden>
+      <a href="#member" class="icon-link" aria-label="返回會員中心" title="返回會員中心"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#back"></use></svg></a>
+      <h1 id="prayers-title">我的禱告</h1>
+      <div class="stack" id="my-prayers"></div>
+    </section>
+
+    <section id="start-event" aria-labelledby="new-event-title" hidden>
+      <a href="#member" class="icon-link" aria-label="返回會員中心" title="返回會員中心"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#back"></use></svg></a>
+      <h1 id="new-event-title">發起活動</h1>
+      <form class="card" id="event-form">
+        <input type="hidden" name="category" value="activity">
+        <fieldset id="event-service" hidden disabled>
+          <legend>服務內容</legend>
+          <label for="service-for">服務對象</label><input id="service-for" name="serviceFor" maxlength="80" required>
+          <label for="service-work">需要哪些服務協助？</label><textarea id="service-work" name="serviceWork" maxlength="500" rows="3" required></textarea>
+        </fieldset>
+        <label for="event-mode">發起方式</label><select id="event-mode" name="mode"><option value="simple">簡易版</option><option value="advanced">進階版</option></select>
+        <label for="event-region">地區標籤</label><select id="event-region" name="region" required><option value="">請選擇</option><option>北</option><option>中</option><option>南</option><option>東</option><option>線上</option><option>其他</option></select>
+        <label for="event-title">活動名稱</label><input id="event-title" name="title" maxlength="80" required>
+        <label for="event-date">日期與時間（台灣時間）</label><input id="event-date" name="date" type="datetime-local" required>
+        <label for="event-place">地點或線上連結</label><input id="event-place" name="place" maxlength="300" required>
+        <label for="event-notes">活動介紹</label><textarea id="event-notes" name="notes" maxlength="1500" rows="4" required></textarea>
+        <fieldset id="event-advanced" disabled hidden>
+          <legend>進階報名設定</legend>
+          <label for="event-registration">報名表連結（HTTPS）</label><input id="event-registration" name="registrationUrl" type="url" required>
+          <label for="event-deadline">報名截止（台灣時間）</label><input id="event-deadline" name="deadline" type="datetime-local">
+          <label for="event-capacity">人數上限</label><input id="event-capacity" name="capacity" type="number" min="1" max="10000">
+          <label for="event-registration-info">資格、費用或報名須知</label><textarea id="event-registration-info" name="registrationInfo" maxlength="1500" rows="4" required></textarea>
+        </fieldset>
+        <div class="actions"><button class="button" type="submit">發佈到團契資料</button><a href="#gatherings" class="icon-link" aria-label="查看聚會消息" title="查看聚會消息"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#calendar"></use></svg></a></div>
+        <p id="event-status" role="status"></p>
+      </form>
+    </section>
+
+    <section id="member-action" aria-labelledby="member-action-title" hidden>
+      <a href="#member" class="icon-link" aria-label="返回會員中心" title="返回會員中心"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#back"></use></svg></a>
+      <h1 id="member-action-title">參與團契</h1>
+      <form class="card" id="member-action-form">
+        <p>這份內容儲存為此瀏覽器的草稿。</p>
+        <label for="member-action-text">內容</label>
+        <textarea id="member-action-text" rows="4" maxlength="1500" required></textarea>
+        <button class="button" type="submit">儲存草稿</button>
+        <p id="member-action-status" role="status"></p>
+      </form>
+      <p id="giving-info" hidden>正式奉獻資訊待團契提供。</p>
+    </section>
+
+    <section id="light" aria-labelledby="light-title" hidden>
+      <a href="#member" class="icon-link" aria-label="返回會員中心" title="返回會員中心"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#back"></use></svg></a>
+      <h1 id="light-title">上帝亮光</h1>
+      <div class="stack">
+        <article class="card"><h2>團契回顧</h2><p>查看舊版已公開的團契影片。</p><a href="#courses" class="icon-link" aria-label="查看團契回顧" title="查看團契回顧"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#book"></use></svg></a></article>
+        <article class="card"><h2>靈修筆記</h2><div class="actions"><a href="#home" data-compose="light" class="icon-link" aria-label="分享每日亮光" title="分享每日亮光"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#compose"></use></svg></a><a href="#interactions" class="icon-link" aria-label="查看我的分享" title="查看我的分享"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#list"></use></svg></a><a href="#journal" class="icon-link" aria-label="查看預習草稿" title="查看預習草稿"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#clipboard"></use></svg></a></div></article>
+        <article class="card"><h2>禱告祝福</h2><p>語音祝福暫存 72 小時。</p><a href="#prayer-board" class="icon-link" aria-label="開啟禱告板" title="開啟禱告板"><svg class="link-icon marine-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#lifebuoy"></use></svg></a></article>
+      </div>
+    </section>
+
+    <section id="courses" aria-labelledby="courses-title" hidden>
+      <a href="#light" class="icon-link" aria-label="返回上帝亮光" title="返回上帝亮光"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#back"></use></svg></a>
+      <h1 id="courses-title">團契回顧</h1>
+      <div class="stack" id="course-list"></div>
+    </section>
+
+    <section id="prayer-board" aria-labelledby="prayer-board-title" hidden>
+      <a href="#light" class="icon-link" aria-label="返回上帝亮光" title="返回上帝亮光"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#back"></use></svg></a>
+      <h1 id="prayer-board-title">禱告祝福</h1>
+      <div class="actions"><a href="#home" data-compose="audio" class="icon-link" aria-label="錄製禱告祝福" title="錄製禱告祝福"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#mic"></use></svg></a><a href="#home" data-compose="prayer" class="icon-link" aria-label="提出代禱請求" title="提出代禱請求"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#compose"></use></svg></a><a href="#prayers" class="icon-link" aria-label="我的禱告" title="我的禱告"><svg class="link-icon marine-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#lifebuoy"></use></svg></a></div>
+      <section class="card">
+        <h2>團契代禱事項</h2>
+        <button id="member-prayer-load" class="button secondary" type="button" hidden>重新載入團契代禱</button>
+        <p id="member-prayer-status" role="status"></p>
+        <div class="stack" id="member-prayer-list"></div>
+        <button id="member-prayer-more" class="button secondary" type="button" hidden>載入較早的代禱事項</button>
+      </section>
+      <h2 class="section-title">此瀏覽器的代禱</h2>
+      <div class="stack" id="prayer-feed"></div>
+    </section>
+
+    <section id="gatherings" aria-labelledby="gatherings-title" hidden>
+      <h1 id="gatherings-title">聚會消息</h1>
+      <div class="gathering-toolbar"><p class="post-date">團契近期活動</p><div class="actions"><a href="#start-service" class="icon-link" aria-label="發起服務" title="發起服務"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#heart"></use></svg></a><a href="#start-event" class="icon-link" aria-label="發起活動" title="發起活動"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#calendar-add"></use></svg></a></div></div>
+      <button class="button secondary" id="reload-events" type="button" hidden>重新載入</button>
+      <div id="event-list" class="gathering-list" tabindex="0" role="region" aria-label="聚會卡片，可向下捲動"></div>
+      <p id="meeting-status" role="status"></p>
+    </section>
+
+    <section id="event-discussion" aria-labelledby="event-discussion-title" hidden>
+      <a href="#gatherings" class="icon-link" aria-label="返回聚會消息" title="返回聚會消息"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#back"></use></svg></a>
+      <h1 id="event-discussion-title">活動討論</h1>
+      <div id="event-discussion-panel"></div>
+    </section>
+
+    <section id="boat" aria-labelledby="boat-title" hidden>
+      <a href="#my-boat" class="icon-link" aria-label="返回我的小船" title="返回我的小船"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#back"></use></svg></a>
+      <h1 id="boat-title">分船測驗</h1>
+      <p>完成分船和登船後，才會建立你的團契船員紀錄。</p>
+      <form class="card" id="boat-quiz">
+        <div id="boat-questions"></div>
+        <button class="button" type="submit">查看分流結果</button>
+      </form>
+      <form class="card" id="boat-result" hidden>
+        <h2 id="boat-result-name"></h2>
+        <label for="join-email">Email</label><input id="join-email" name="email" type="email" required>
+        <label for="join-place">居住地區</label><select id="join-place" name="place" required></select>
+        <div id="join-other" hidden><label for="join-place-other">國家或城市</label><input id="join-place-other" name="placeOther" maxlength="30"></div>
+        <button class="button" type="submit">確認登船</button>
+      </form>
+      <p id="boat-status" role="status"></p>
+    </section>
+
+    <section id="survey" aria-labelledby="survey-title" hidden>
+      <a href="#my-boat" class="icon-link" aria-label="返回我的小船" title="返回我的小船"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#back"></use></svg></a>
+      <h1 id="survey-title">船員問卷</h1>
+      <p id="survey-intro"></p>
+      <p id="survey-status" role="status"></p>
+      <button class="button secondary" id="survey-login" type="button" hidden>LINE 登入</button>
+      <form class="card stack" id="survey-form" hidden>
+        <div id="survey-fields"></div>
+        <button class="button" type="submit">送出問卷</button>
+      </form>
+    </section>
+
+    <section id="gifts" aria-labelledby="gifts-title" hidden>
+      <h1 id="gifts-title">船員甲板</h1>
+      <section class="card" aria-labelledby="crew-title">
+        <div class="heading-row"><h2 id="crew-title">船員名冊</h2><a href="#crew" class="icon-link" aria-label="顯示全部" title="顯示全部"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#list"></use></svg></a></div>
+        <div class="crew-strip" id="crew-strip" tabindex="0" role="region" aria-label="船員名片，可向下捲動"></div>
+      </section>
+      <section class="card tasks" aria-labelledby="tasks-title">
+        <h2 id="tasks-title">任務列表</h2>
+        <p id="task-progress" role="status"></p>
+        <div class="actions"><button id="task-login" class="button secondary" type="button">LINE 登入／更新正式任務</button></div>
+        <div id="task-list"></div>
+      </section>
+    </section>
+
+    <section id="crew" aria-labelledby="crew-page-title" hidden>
+      <a href="#gifts" class="icon-link" aria-label="返回船員甲板" title="返回船員甲板"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#back"></use></svg></a>
+      <h1 id="crew-page-title">船員名冊</h1>
+      <p>名冊依舊版的自我介紹公開範圍顯示。</p>
+      <button class="button secondary" id="crew-login" type="button">LINE 登入／重新讀取名冊</button>
+      <p id="crew-load-status" role="status"></p>
+      <div class="stack" id="crew-list"></div>
+    </section>
+
+    <section id="journal" aria-labelledby="journal-title" hidden>
+      <a href="#member" class="icon-link" aria-label="返回會員中心" title="返回會員中心"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#back"></use></svg></a>
+      <h1 id="journal-title">我的航海日誌</h1>
+      <article class="card">
+        <h2>本場私人草稿</h2>
+        <p id="draft-preview"></p>
+        <a class="button icon-link" href="#topic" aria-label="回到本場預習" title="回到本場預習"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#book"></use></svg></a>
+      </article>
+    </section>
+    <p id="status" class="notice" role="status" hidden></p>
+    <dialog id="calendar-dialog" class="crew-dialog" aria-labelledby="calendar-title">
+      <form method="dialog">
+        <h2 id="calendar-title">加到日曆？</h2>
+        <p id="calendar-message"></p>
+        <div class="actions">
+          <button class="button secondary" value="close">關閉</button>
+          <a class="button icon-link" id="calendar-download" download="joyjesus-event.ics" aria-label="加到日曆" title="加到日曆"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#calendar-add"></use></svg></a>
+          <button class="button secondary" type="button" id="calendar-cancel" hidden>取消參加</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="audience-dialog" class="crew-dialog" aria-labelledby="audience-title">
+      <form id="audience-form" method="dialog">
+        <div class="compose-heading">
+          <h2 id="audience-title">誰可以看見</h2>
+          <button class="compose-close" value="cancel" aria-label="關閉受眾選項">×</button>
+        </div>
+        <fieldset class="audience-options">
+          <legend class="visually-hidden">貼文受眾</legend>
+          <label><input type="radio" name="audience" value="public" checked> 公開（預設）</label>
+          <label><input type="radio" name="audience" value="private"> 僅限自己</label>
+        </fieldset>
+        <label id="prayer-anonymous-option" class="module-check" hidden><input id="prayer-anonymous" type="checkbox"> 匿名發佈</label>
+        <div class="compose-footer"><button class="button" value="publish">確認發佈</button></div>
+      </form>
+    </dialog>
+    <dialog id="compose-confirm" class="crew-dialog" aria-labelledby="compose-confirm-title">
+      <form method="dialog">
+        <h2 id="compose-confirm-title">要保留這則草稿嗎？</h2>
+        <div class="actions">
+          <button class="button" value="save">儲存草稿</button>
+          <button class="button secondary" value="discard">捨棄</button>
+          <button class="button secondary" value="continue" autofocus>繼續編輯</button>
+        </div>
+      </form>
+    </dialog>
+    <noscript><p>請啟用 JavaScript 以使用導覽和資料讀取。</p></noscript>
+  </main>
+  </div>
+
+</body>
+</html>

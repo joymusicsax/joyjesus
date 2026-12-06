@@ -1,6 +1,6 @@
 // 船員甲板：代禱／提問的回應（連到既有的 Notion「留言回覆」）
 // GET  /api/board/replies?post=<留言 id>
-// POST /api/board/replies  body: { post, text, name, anon }
+// POST /api/board/replies  body: { post, text, anon }
 // 匿名回應時，稱呼一律存成「匿名旅人」，不記錄 LINE userId。
 import { DB, notion, queryAll, createPage, P, W, id, handle, json, verifyLine, findMember, readJson, HttpError, autoComplete } from '../../../lib/notion.js';
 
@@ -42,14 +42,15 @@ export const onRequestPost = handle(async ({ env, request }) => {
   const text = String(body.text || '').trim();
   if (!text) throw new HttpError(400, '請寫下回應');
   if (text.length > 1000) throw new HttpError(400, '回應請在 1000 字以內');
-  const anon = body.anon !== false || !String(body.name || '').trim();
+  const anon = body.anon !== false;
+  const name = P.title(m, '暱稱').trim() || '旅人';
   await createPage(env, DB.replies, {
-    '回覆稱呼': W.title(anon ? '匿名旅人' : String(body.name).trim().slice(0, 30)),
+    '回覆稱呼': W.title(anon ? '匿名旅人' : name.slice(0, 30)),
     '回覆內容': W.text(text),
     '回覆對象': W.rel([String(body.post).replace(/-/g, '')]),
     '是否想匿名': W.check(anon),
   });
-  // 成長任務「在船員甲板回應一則代禱或提問」：送出就完成（任務紀錄只記在本人名下，留言本身仍維持匿名）
+  // 成長任務「在船員甲板回應一則代禱或提問」：送出就完成（任務紀錄只記在本人名下，依所選隱私設定顯示留言）
   const done = await autoComplete(env, m, '甲板回應').catch((e) => { console.error(e); return []; });
   return json({ ok: true, done });
 });

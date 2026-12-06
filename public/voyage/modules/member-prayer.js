@@ -30,7 +30,7 @@ export function renderLegacyPrayer(post, { timeline = false } = {}) {
   pray.disabled = read(key, false);
   pray.textContent = pray.disabled ? '已代禱' : '為你禱告';
   const form = node('form', '');
-  const label = node('label', '匿名回應代禱');
+  const label = node('label', '回應代禱');
   const input = document.createElement('textarea');
   input.rows = 2;
   input.maxLength = 1000;
@@ -84,11 +84,11 @@ export function renderLegacyPrayer(post, { timeline = false } = {}) {
     if (!text) return;
     submit.disabled = true;
     try {
-      await request('/api/board/replies', { auth: true, body: { post: post.id, text, anon: true } });
+      await request('/api/board/replies', { auth: true, body: { post: post.id, text, anon: false } });
       if (input.value.trim() === text) input.value = '';
       readHistory = false;
       if (history.open) loadReplies();
-      feedback.textContent = '已送出匿名回應。';
+      feedback.textContent = '已送出回應。';
       document.dispatchEvent(new Event('voyage-official-task-updated'));
     } catch (error) {
       feedback.textContent = error.message;
