@@ -13,6 +13,7 @@ let data;
 let crew = [];
 let pending = [];
 let series = [];
+let reports = [];
 
 function button(label, handler) {
   const element = node('button', label, 'button secondary');
@@ -278,6 +279,26 @@ function drawEvents() {
   }
 }
 
+const reportTime = new Intl.DateTimeFormat('zh-TW', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Taipei' });
+
+function drawReports() {
+  const list = document.querySelector('#report-list');
+  if (!reports.length) {
+    list.replaceChildren(node('p', '目前沒有檢舉。'));
+    return;
+  }
+  list.replaceChildren(...reports.map(report => {
+    const card = node('article', '', 'card');
+    card.append(
+      node('h3', report.fromName + ' 寄給 ' + report.reporterName),
+      node('p', '檢舉時間：' + reportTime.format(report.reportedAt) + '　信件時間：' + reportTime.format(report.mailAt), 'post-date'),
+      node('p', '檢舉原因', 'eyebrow'), node('p', report.reason, 'report-reason'),
+      node('p', '被檢舉的信件', 'eyebrow'), node('p', report.mailBody, 'report-reason'),
+    );
+    return card;
+  }));
+}
+
 function render() {
   workspace.hidden = false;
   const roles = [data.supervisor && '總管', data.captain && '小組長', data.events.length > 0 && !data.supervisor && '活動發起人'].filter(Boolean);
@@ -286,13 +307,15 @@ function render() {
     const hash = link.hash;
     link.hidden = (hash === '#series' && !data.supervisor) ||
       (hash === '#crews' && !data.supervisor && !data.captain) ||
-      (hash === '#events' && !data.supervisor && !data.events.length);
+      (hash === '#events' && !data.supervisor && !data.events.length) ||
+      (hash === '#reports' && !data.supervisor);
   }
   seriesForm.hidden = true;
   drawSummary();
   drawSeries();
   drawCrews();
   drawEvents();
+  drawReports();
   pickSection();
 }
 
@@ -300,15 +323,17 @@ async function loadWorkspace() {
   workspace.hidden = true;
   const next = await request('/api/voyage/admin/workspace', { auth: true });
   const canManageCrew = next.captain || next.supervisor;
-  const [memberData, seriesData, roster] = await Promise.all([
+  const [memberData, seriesData, roster, reportData] = await Promise.all([
     canManageCrew ? request('/api/me', { auth: true }) : {},
     next.supervisor ? request('/api/series/admin', { auth: true }) : {},
     canManageCrew ? request('/api/voyage/admin/crew', { auth: true }) : {},
+    next.supervisor ? request('/api/voyage/admin/reports', { auth: true }) : {},
   ]);
   data = next;
   crew = roster.members || [];
   pending = memberData.pending || [];
   series = seriesData.series || [];
+  reports = reportData.reports || [];
   render();
 }
 

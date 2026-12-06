@@ -35,7 +35,7 @@
     <a href="#home" class="icon-link" aria-label="首頁" title="首頁"><svg class="link-icon marine-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#ocean"></use></svg><span class="shortcut-label">首頁</span></a>
     <a href="#gatherings" class="icon-link" aria-label="聚會消息" title="聚會消息"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#calendar"></use></svg><span class="shortcut-label">聚會消息</span></a>
     <a href="#gifts" class="icon-link" aria-label="船員甲板" title="船員甲板"><svg class="link-icon marine-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#fishing-boat"></use></svg><span class="shortcut-label">船員甲板</span></a>
-    <a href="#member" class="icon-link" aria-label="會員中心" title="會員中心"><span id="nav-avatar" class="avatar" aria-hidden="true"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#people"></use></svg></span><span class="shortcut-label">會員中心</span></a>
+    <a href="#member" id="nav-member" class="icon-link" aria-label="會員中心" title="會員中心"><span id="unread-badge" class="unread-badge" hidden></span><span id="nav-avatar" class="avatar" aria-hidden="true"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#people"></use></svg></span><span class="shortcut-label">會員中心</span></a>
   </nav>
 
   <main id="main">
@@ -155,7 +155,8 @@
         <nav class="card member-links" aria-label="我的內容">
           <a href="#light" class="icon-link" aria-label="上帝亮光" title="上帝亮光"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#sun"></use></svg><span class="shortcut-label">上帝亮光</span></a>
           <a href="#my-boat" class="icon-link" aria-label="我的小船" title="我的小船"><svg class="link-icon marine-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#boat"></use></svg><span class="shortcut-label">我的小船</span></a>
-          <a href="#mailbox" class="icon-link" aria-label="站內信箱" title="站內信箱"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#mail"></use></svg><span class="shortcut-label">站內信箱</span></a>
+          <a href="#mailbox" class="icon-link" aria-label="站內信箱" title="站內信箱"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#mail"></use></svg><span class="shortcut-label">站內信箱</span><span class="unread-badge link-badge" id="mail-badge" hidden></span></a>
+          <a href="#notifications" class="icon-link" aria-label="站內通知" title="站內通知"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#bell"></use></svg><span class="shortcut-label">站內通知</span><span class="unread-badge link-badge" id="notice-badge" hidden></span></a>
         </nav>
         <nav class="card member-links" aria-label="發起">
           <a href="#start-event" class="icon-link" aria-label="發起活動" title="發起活動"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#calendar-add"></use></svg><span class="shortcut-label">發起活動</span></a>
@@ -190,7 +191,41 @@
     <section id="mailbox" aria-labelledby="mailbox-title" hidden>
       <a href="#member" class="icon-link" aria-label="返回會員中心" title="返回會員中心"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#back"></use></svg></a>
       <h1 id="mailbox-title">站內信箱</h1>
-      <p>舊版沒有站內信資料，正式站內信功能尚未啟用。</p>
+      <div class="actions mail-tabs" role="group" aria-label="信箱分頁">
+        <button class="button secondary" type="button" data-mail-tab="inbox" aria-pressed="true">收件匣</button>
+        <button class="button secondary" type="button" data-mail-tab="sent" aria-pressed="false">寄件匣</button>
+        <button class="button secondary" type="button" data-mail-tab="compose" aria-pressed="false">寫信</button>
+        <button class="button secondary" type="button" data-mail-tab="blocked" aria-pressed="false">封鎖名單</button>
+      </div>
+      <p id="mail-status" role="status"></p>
+      <div class="stack" id="mail-inbox"></div>
+      <div class="stack" id="mail-sent" hidden></div>
+      <form class="card" id="mail-compose" hidden>
+        <label for="mail-search">收件人（輸入暱稱搜尋）</label>
+        <input id="mail-search" type="search" maxlength="20" autocomplete="off">
+        <div class="actions" id="mail-results" role="group" aria-label="搜尋結果"></div>
+        <p id="mail-recipient" class="post-date" hidden></p>
+        <label for="mail-text">內容（純文字，最多 1000 字）</label>
+        <textarea id="mail-text" rows="6" maxlength="1000" required></textarea>
+        <p class="post-date" id="mail-count">0 / 1000</p>
+        <p id="mail-remaining" class="post-date" aria-live="polite"></p>
+        <button class="button" id="mail-send" type="submit">送出</button>
+      </form>
+      <div class="stack" id="mail-blocked" hidden></div>
+    </section>
+
+    <section id="notifications" aria-labelledby="notifications-title" hidden>
+      <a href="#member" class="icon-link" aria-label="返回會員中心" title="返回會員中心"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#back"></use></svg></a>
+      <h1 id="notifications-title">站內通知</h1>
+      <div class="actions"><button class="button secondary" id="notices-read-all" type="button">全部標為已讀</button></div>
+      <p id="notices-status" role="status"></p>
+      <div class="stack" id="notices-list"></div>
+      <fieldset class="card reply-options" id="notice-settings">
+        <legend>LINE 推播</legend>
+        <p class="post-date">推播只會告訴你有新訊息，不會放信件或留言內容。關閉推播不影響站內信箱與通知。</p>
+        <label class="reply-choice"><input type="checkbox" id="push-mail"> 收到站內信時，用 LINE 通知我</label>
+        <label class="reply-choice"><input type="checkbox" id="push-comment"> 貼文有人留言時，用 LINE 通知我</label>
+      </fieldset>
     </section>
 
     <section id="interactions" aria-labelledby="interactions-title" hidden>

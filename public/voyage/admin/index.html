@@ -28,7 +28,7 @@
     <div id="admin-workspace" hidden>
       <p class="notice" id="admin-context"></p>
       <nav class="admin-nav" aria-label="管理模組">
-        <a href="#overview">總覽</a><a href="#series" hidden>團契系列</a><a href="#crews" hidden>小船管理</a><a href="#events" hidden>活動管理</a>
+        <a href="#overview">總覽</a><a href="#series" hidden>團契系列</a><a href="#crews" hidden>小船管理</a><a href="#events" hidden>活動管理</a><a href="#reports" hidden>檢舉</a>
       </nav>
       <section id="overview" aria-labelledby="overview-title">
         <h2 id="overview-title">工作總覽</h2>
@@ -57,6 +57,11 @@
           <article class="card"><h3>待確認紀錄</h3><div id="pending-list"></div></article>
         </div>
         <p id="crew-admin-status" role="status"></p>
+      </section>
+      <section id="reports" aria-labelledby="reports-title" hidden>
+        <h2 id="reports-title">被檢舉的站內信</h2>
+        <p class="notice">這裡只會看到被檢舉的那一封信與檢舉原因，看不到其他信件。檢舉後的處置方式尚未決定，目前只保存紀錄。</p>
+        <div class="stack" id="report-list"></div>
       </section>
       <section id="events" aria-labelledby="events-title" hidden>
         <h2 id="events-title">活動管理</h2>

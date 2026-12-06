@@ -258,3 +258,26 @@ a.gathering-card.bulletin-event { grid-template-columns: 4.25rem minmax(0, 1fr) 
 .reply-choice input { display: inline-block; width: 1.1rem; height: 1.1rem; margin: 0; padding: 0; accent-color: var(--sea); }
 .reply-audio { display: grid; gap: .5rem; margin-top: .6rem; justify-items: start; }
 .reply-audio .voice-player { width: 100%; }
+
+/* 站內信箱與通知 */
+.nav a { position: relative; }
+.unread-badge { position: absolute; top: -.1rem; right: .1rem; min-width: 1.2rem; height: 1.2rem; padding: 0 .3rem; border-radius: 999px; background: #b42318; color: #fff; font-size: .72rem; font-weight: 800; line-height: 1.2rem; text-align: center; font-variant-numeric: tabular-nums; }
+.unread-badge[hidden] { display: none; }
+.member-links .icon-link { position: relative; }
+.link-badge { top: .1rem; right: calc(50% - 2rem); }
+.mail-tabs [aria-pressed="true"] { background: #e2eeea; border-color: var(--sea); }
+.mail-item { display: grid; gap: .35rem; }
+.mail-item.unread { border-color: var(--sea); box-shadow: inset 4px 0 0 var(--sea); }
+.mail-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem .75rem; align-items: baseline; }
+.mail-body { white-space: pre-wrap; overflow-wrap: anywhere; }
+.mail-tag { display: inline-block; padding: 0 .5rem; border-radius: 999px; background: #deeee7; color: var(--sea); font-size: .78rem; font-weight: 700; }
+.mail-tag.new { background: #b42318; color: #fff; }
+#mail-results .button { min-height: 44px; }
+.notice-item { display: flex; gap: .75rem; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.notice-item.unread { border-color: var(--sea); box-shadow: inset 4px 0 0 var(--sea); }
+.report-reason { border-left: 3px solid var(--line); padding-left: .75rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.mail-item > summary { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .6rem; cursor: pointer; }
+.mail-item > summary .mail-head { flex: 1 1 12rem; }
+#notice-settings { padding: 1rem 1.15rem; }
+#notice-settings legend { padding: 0 .35rem; font-weight: 700; }
