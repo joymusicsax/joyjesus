@@ -3,7 +3,9 @@
   const feedText = document.querySelector('#feed-text');
   const feedTextLabel = document.querySelector('#feed-text-label');
   const bodyPanel = document.querySelector('#compose-body');
-  const audience = document.querySelector('#feed-audience');
+  const audienceDialog = document.querySelector('#audience-dialog');
+  const audience = document.querySelector('#audience-form').elements['audience'];
+  const closeComposer = document.querySelector('#close-compose');
   const suggestions = document.querySelector('#feed-suggestions');
   const count = document.querySelector('#feed-count');
   const recovery = document.querySelector('#feed-recovery');
@@ -60,6 +62,7 @@
   let lastAudioMode = false;
   let savedDraft;
   let publishing = false;
+  let selectedAudience = 'public';
   let demoBoat = false;
 
   function transact(mode, action) {
@@ -96,7 +99,8 @@
     article.dataset.postId = post.id;
     const time = element('time', dateFormat.format(post.timestamp), 'post-date');
     time.dateTime = new Date(post.timestamp).toISOString();
-    article.append(element('p', kinds[post.kind] + (post.audience === 'private' ? '・僅限自己' : ''), 'eyebrow'), element('h3', post.author + (post.demo ? '（示範）' : '')), time);
+    const audienceLabel = { private: '・僅限自己', friends: '・限好友' }[post.audience] ?? '';
+    article.append(element('p', kinds[post.kind] + audienceLabel, 'eyebrow'), element('h3', post.author + (post.demo ? '（示範）' : '')), time);
     if (post.body) article.append(element('p', post.body, 'post-text'));
     if (post.audio) {
       const player = document.createElement('audio');
@@ -143,7 +147,7 @@
       : boat + (demoBoat ? '（示範）' : '') + '・顯示同船成員的分享';
     const members = new Set(crew.filter(member => member.boat === boat).map(member => member.nickname));
     const items = boat === '未登船' ? [] : allPosts().filter(post =>
-      post.demo ? members.has(post.author) : profile.boat === boat);
+      post.demo ? members.has(post.author) : profile.boat === boat && post.audience !== 'friends');
     list.replaceChildren(...(items.length ? items.map(makePost) :
       (boat === '未登船' ? [] : [element('p', '目前沒有同船成員的分享。')])));
   }
@@ -185,6 +189,7 @@
     const audioMode = selected === 'audio';
     const tooLong = feedText.value.length > 1500;
     bodyPanel.hidden = !selected || publishing;
+    closeComposer.hidden = bodyPanel.hidden;
     document.querySelector('#text-fields').hidden = !selected || audioMode;
     document.querySelector('#audio-fields').hidden = !audioMode;
     feedText.required = Boolean(selected) && !audioMode;
@@ -244,6 +249,7 @@
 
   function collapseComposer() {
     feedForm.reset();
+    selectedAudience = 'public';
     suggestions.hidden = true;
     clearPreview();
     recovery.hidden = true;
@@ -254,7 +260,7 @@
   async function saveComposeDraft() {
     const draft = {
       id: draftId, kind: feedForm.elements['post-kind'].value, body: feedText.value,
-      audience: audience.value, audio: currentAudio, timestamp: Date.now(),
+      audience: selectedAudience, audio: currentAudio, timestamp: Date.now(),
     };
     try {
       await transact('readwrite', store => store.put(draft));
@@ -312,17 +318,17 @@
     updateComposer();
   }
 
-  async function publishPost(event) {
-    event.preventDefault();
+  async function publishPost() {
     if (publishing || publishButton.disabled) return;
     const kind = feedForm.elements['post-kind'].value;
     const post = {
       id: crypto.randomUUID(), kind, body: kind === 'audio' ? '' : feedText.value.trim(),
-      author: profile.nickname || '我', timestamp: Date.now(), audience: audience.value,
+      author: profile.nickname || '我', timestamp: Date.now(), audience: selectedAudience,
       ...(kind === 'audio' ? { audio: currentAudio } : {}),
     };
     publishing = true;
     bodyPanel.hidden = true;
+    closeComposer.hidden = true;
     recovery.hidden = true;
     progress.hidden = false;
     feedStatus.textContent = '正在儲存貼文…';
@@ -336,7 +342,7 @@
       collapseComposer();
       resetFeed();
       await purgeExpired();
-      feedStatus.textContent = post.audience === 'private' ? '已存入會員中心，僅自己可見。' : '已發佈至此瀏覽器的動態時報。';
+      feedStatus.textContent = post.audience === 'friends' ? '已發佈為限好友貼文（本機預覽）。' : '已發佈至此瀏覽器的動態時報。';
     } catch {
       recovery.hidden = false;
       feedStatus.textContent = '發佈失敗。內容已保留，可以重新發佈或儲存草稿。';
@@ -416,8 +422,6 @@
     }
     document.querySelector('#my-card').replaceChildren(crewCard(profile));
     paintAvatar(document.querySelector('#nav-avatar'), profile);
-    paintAvatar(document.querySelector('#compose-avatar'), profile);
-    document.querySelector('#compose-author').textContent = profile.nickname || '我';
   }
 
   for (const key of ['nickname', 'city', 'interests', 'recent']) profileForm.elements[key].value = profile[key];
@@ -485,7 +489,7 @@
     if (event.key.startsWith('Arrow')) updateSuggestions();
   });
   feedText.addEventListener('click', updateSuggestions);
-  document.querySelector('#close-compose').addEventListener('click', () => {
+  closeComposer.addEventListener('click', () => {
     if (recorder?.state === 'recording') {
       feedStatus.textContent = '請先停止錄音。';
       return;
@@ -510,7 +514,7 @@
   });
   resume.addEventListener('click', () => {
     feedForm.elements['post-kind'].value = savedDraft.kind;
-    audience.value = savedDraft.audience;
+    selectedAudience = savedDraft.audience === 'friends' ? 'friends' : 'public';
     feedText.value = savedDraft.body;
     if (savedDraft.audio) setPreview(savedDraft.audio);
     resume.hidden = true;
@@ -521,7 +525,18 @@
     updateComposer();
   });
   document.querySelector('#save-failed-compose').addEventListener('click', saveComposeDraft);
-  feedForm.addEventListener('submit', publishPost);
+  feedForm.addEventListener('submit', event => {
+    event.preventDefault();
+    if (publishButton.disabled || audienceDialog.open) return;
+    audienceDialog.returnValue = 'cancel';
+    audience.value = selectedAudience;
+    audienceDialog.showModal();
+  });
+  audienceDialog.addEventListener('close', () => {
+    if (audienceDialog.returnValue !== 'publish') return;
+    selectedAudience = audience.value;
+    publishPost();
+  });
   startButton.addEventListener('click', startRecording);
   stopButton.addEventListener('click', () => {
     if (recorder?.state === 'recording') recorder.stop();

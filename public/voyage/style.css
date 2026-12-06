@@ -71,9 +71,6 @@ audio { display: block; width: 100%; max-width: 26rem; margin-top: .65rem; }
 .post-options label:has(:focus-visible) { outline: 3px solid #1a7974; outline-offset: 3px; }
 .kind-label { display: none; }
 .post-options label:has(:checked) .kind-label { display: inline; }
-.compose-header { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
-.compose-identity { display: flex; min-width: 0; align-items: center; gap: .5rem; overflow-wrap: anywhere; }
-.compose-identity .avatar { flex-shrink: 0; }
 #feed-text { resize: none; min-height: 4rem; max-height: 22rem; border: 0; background: #f5f8f5; }
 #feed-count { text-align: right; }
 .over-limit { color: #a21e2d; font-weight: bold; }
@@ -113,3 +110,16 @@ audio { display: block; width: 100%; max-width: 26rem; margin-top: .65rem; }
 #mail-form button { margin-top: .65rem; }
 #toggle-demo-boat { margin-top: .5rem; }
 #boat-feed { margin-block: .65rem; }
+
+.compose-heading { display: flex; justify-content: space-between; align-items: center; gap: .5rem; }
+.compose-close {
+  display: grid; place-items: center; min-width: 44px; min-height: 44px;
+  padding: 0; border: 0; border-radius: .5rem; color: var(--ink); background: transparent;
+  font: 1.65rem/1 system-ui, sans-serif;
+}
+.compose-close:hover { background: #e2eeea; }
+.compose-footer { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: .65rem; margin-top: .85rem; }
+.compose-footer p { margin-inline-end: auto; }
+.audience-options { border: 0; margin: .55rem 0; padding: 0; }
+.audience-options label { display: flex; align-items: center; gap: .5rem; min-height: 44px; margin: 0; cursor: pointer; }
+.audience-options input { accent-color: var(--sea); }
