@@ -22,7 +22,7 @@
 
   <main id="main">
     <section id="home" aria-labelledby="home-title">
-      <h1 id="home-title">動態時報</h1>
+      <h1 id="home-title" class="visually-hidden">首頁</h1>
       <aside class="card bulletin" aria-labelledby="bulletin-title">
         <h2 id="bulletin-title">公告欄</h2>
         <p>本月主題｜在同行中學習彼此相愛（示範）</p>
@@ -213,7 +213,7 @@
       <h1 id="new-event-title">發起活動</h1>
       <form class="card" id="event-form">
         <label for="event-title">活動名稱</label><input id="event-title" name="title" maxlength="80" required>
-        <label for="event-date">日期與時間</label><input id="event-date" name="date" type="datetime-local" required>
+        <label for="event-date">日期與時間（台灣時間）</label><input id="event-date" name="date" type="datetime-local" required>
         <label for="event-place">地點或線上連結</label><input id="event-place" name="place" maxlength="300" required>
         <label for="event-notes">活動介紹</label><textarea id="event-notes" name="notes" maxlength="1500" rows="4" required></textarea>
         <div class="actions"><button class="button" type="submit">儲存活動</button><a href="#gatherings">查看聚會消息</a></div>
@@ -259,21 +259,15 @@
 
     <section id="gatherings" aria-labelledby="gatherings-title" hidden>
       <h1 id="gatherings-title">聚會消息</h1>
-      <div class="stack">
-        <article class="card">
-          <p class="eyebrow">示範團契・線上聚會</p>
-          <h2>聽見彼此的需要</h2>
-          <p>路加福音 10:25–37</p>
-          <div class="actions"><button class="button secondary" type="button" id="raise-hand" aria-pressed="false">舉手參與</button><a href="#topic">加入主題討論 →</a></div>
-          <p id="meeting-status" role="status"></p>
-          <p>正式 Zoom 連結與場次時間由同工發布。</p>
-        </article>
-        <section class="card" aria-labelledby="local-events-title">
-          <div class="heading-row"><h2 id="local-events-title">實體活動與地方資源</h2><a href="#start-event">發起活動 →</a></div>
-          <p>展開活動可看地點、報名及留言。示範地點供試用流程。</p>
-          <div id="event-list"></div>
-        </section>
-      </div>
+      <div class="gathering-toolbar"><p class="post-date">示範場次與你建立的活動</p><a href="#start-event">發起活動 →</a></div>
+      <div id="event-list" class="gathering-list" tabindex="0" role="region" aria-label="聚會卡片，可向下捲動"></div>
+      <p id="meeting-status" class="visually-hidden" role="status"></p>
+    </section>
+
+    <section id="event-discussion" aria-labelledby="event-discussion-title" hidden>
+      <a href="#gatherings">← 聚會消息</a>
+      <h1 id="event-discussion-title">活動討論</h1>
+      <div id="event-discussion-panel"></div>
     </section>
 
     <section id="boat" aria-labelledby="boat-title" hidden>
@@ -328,6 +322,17 @@
       </article>
     </section>
     <p id="status" class="notice" role="status" hidden></p>
+    <dialog id="calendar-dialog" class="crew-dialog" aria-labelledby="calendar-title">
+      <form method="dialog">
+        <h2 id="calendar-title">加到日曆？</h2>
+        <p id="calendar-message"></p>
+        <div class="actions">
+          <button class="button secondary" value="close">關閉</button>
+          <a class="button" id="calendar-download" download="joyjesus-event.ics">加到日曆</a>
+          <button class="button secondary" type="button" id="calendar-cancel" hidden>取消參加</button>
+        </div>
+      </form>
+    </dialog>
     <dialog id="audience-dialog" class="crew-dialog" aria-labelledby="audience-title">
       <form id="audience-form" method="dialog">
         <div class="compose-heading">

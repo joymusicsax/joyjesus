@@ -62,8 +62,9 @@ actionForm.addEventListener('submit', event => {
 
 function showView(moveFocus) {
   const action = memberActions[location.hash];
+  const route = location.hash.startsWith('#event-discussion/') ? '#event-discussion' : location.hash;
   const view = action ? document.querySelector('#member-action') :
-    views.find(section => '#' + section.id === location.hash) ?? views[0];
+    views.find(section => '#' + section.id === route) ?? views[0];
   if (action) {
     document.querySelector('#member-action-title').textContent = action;
     document.querySelector('#giving-info').hidden = location.hash !== '#giving';
@@ -77,7 +78,7 @@ function showView(moveFocus) {
   }
   for (const section of views) section.hidden = section !== view;
   for (const link of document.querySelectorAll('.nav a')) {
-    const active = link.hash === '#' + view.id || (['topic', 'start-event'].includes(view.id) && link.hash === '#gatherings') ||
+    const active = link.hash === '#' + view.id || (['topic', 'start-event', 'event-discussion'].includes(view.id) && link.hash === '#gatherings') ||
       (view.id === 'crew' && link.hash === '#gifts') ||
       (['light', 'courses', 'prayer-board', 'my-boat', 'mailbox', 'journal', 'interactions', 'prayers', 'member-action'].includes(view.id) && link.hash === '#member');
     if (active) link.setAttribute('aria-current', 'page');

@@ -127,3 +127,17 @@ audio { display: block; width: 100%; max-width: 26rem; margin-top: .65rem; }
 .module-check input { flex: 0 0 auto; accent-color: var(--sea); }
 .event-item { margin-top: .65rem; border-top: 1px solid var(--line); padding-top: .65rem; }
 #boat-quiz button, #board-boat, .prayer-response, #prayer-feed { margin-top: .65rem; }
+.gathering-toolbar { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; margin-bottom: .65rem; }
+.gathering-list {
+  --gathering-row: 6.25rem; --gathering-gap: .55rem;
+  display: grid; grid-auto-rows: var(--gathering-row); gap: var(--gathering-gap);
+  height: calc(4 * var(--gathering-row) + 3 * var(--gathering-gap));
+  overflow-y: auto; scrollbar-gutter: stable;
+}
+.gathering-card { display: grid; grid-template-columns: 4.25rem minmax(0, 1fr); gap: .7rem; align-items: center; padding: .5rem .65rem; }
+.gathering-date { display: grid; place-items: center; aspect-ratio: 1; border-radius: .6rem; background: #e2eeea; color: var(--sea); font-size: 1.35rem; font-weight: 750; }
+.gathering-content { min-width: 0; }
+.gathering-content h2 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 1.08rem; }
+.gathering-actions { display: flex; gap: .45rem; margin-top: .22rem; }
+.gathering-actions .button { padding: .26rem .6rem; }
+.gathering-actions [aria-pressed="true"] { background: #e2eeea; }
