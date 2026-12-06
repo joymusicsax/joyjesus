@@ -111,7 +111,7 @@ export function refreshPostActions(kind, id) {
   stats.get(kind + ':' + id)?.load(true);
 }
 
-export function postActions(kind, id, panel, { privatePost = false, local = false, content, shareKind = kind } = {}) {
+export function postActions(kind, id, panel, { privatePost = false, local = false, content, shareKind = kind, heartOnly = false } = {}) {
   const element = node('div', '', 'post-interactions');
   const bar = node('div', '', 'post-actions');
   const heart = action('heart', '按愛心', true);
@@ -186,7 +186,8 @@ export function postActions(kind, id, panel, { privatePost = false, local = fals
       state.mutating = heart.disabled = false;
     }
   });
-  bar.append(heart, comment, share);
+  bar.append(heart);
+  if (!heartOnly) bar.append(comment, share);
   element.append(bar, feedback);
   if (panel) element.append(panel);
   return element;

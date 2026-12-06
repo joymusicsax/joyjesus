@@ -81,7 +81,7 @@ export async function lineAvatar() {
   return (await liff.getProfile()).pictureUrl;
 }
 
-export async function request(path, { auth = false, body, fresh = false } = {}) {
+export async function request(path, { auth = false, body, fresh = false, blob = false } = {}) {
   const headers = new Headers();
   if (auth) {
     const liff = await line();
@@ -93,15 +93,17 @@ export async function request(path, { auth = false, body, fresh = false } = {}) 
     if (tokenExpiring(token)) throw signInError('LINE 登入已過期，請重新登入。', 'LINE_RENEW_REQUIRED');
     headers.set('Authorization', 'Bearer ' + token);
   }
-  if (body) headers.set('Content-Type', 'application/json');
+  const multipart = body instanceof FormData;
+  if (body && !multipart) headers.set('Content-Type', 'application/json');
   const response = await fetch(path, {
-    headers, method: body ? 'POST' : 'GET', body: body ? JSON.stringify(body) : undefined,
+    headers, method: body ? 'POST' : 'GET', body: multipart ? body : body ? JSON.stringify(body) : undefined,
     cache: fresh ? 'reload' : 'default',
   });
+  if (blob && response.ok) return response.blob();
   const data = await response.json().catch(() => null);
   if (!response.ok || !data) {
     if (auth && response.status === 401) throw signInError('LINE 登入已過期或驗證未通過，請重新登入。', 'LINE_RENEW_REQUIRED');
-    const error = new Error(data?.code === 'VOYAGE_POST_STORAGE' ? '貼文資料庫暫時無法寫入（POST_STORAGE）。' : response.status >= 500 || !data ? '目前無法連線到團契資料，請稍後再試。' : data.error || '操作失敗。');
+    const error = new Error(data?.code === 'VOYAGE_POST_STORAGE' ? '貼文資料庫暫時無法寫入（POST_STORAGE）。' : (response.status >= 500 && response.status !== 503) || !data ? '目前無法連線到團契資料，請稍後再試。' : data.error || '操作失敗。');
     error.status = response.status;
     throw error;
   }

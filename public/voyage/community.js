@@ -1,9 +1,10 @@
+import { ownPostControls } from './modules/post-management.js';
 import { iconLink } from './modules/icons.js';
 import { shareDestination } from './modules/line-share.js';
 import { openPostShare, postActions } from './modules/post-actions.js';
 import { renderLegacyPrayer } from './modules/member-prayer.js';
 import { giftRadar, giftScale, giftTotal } from './modules/gifts.js';
-import { replyPanel } from './modules/replies.js';
+import { discussionActions, discussionLabels, replyPanel } from './modules/replies.js';
 import { login, request } from './modules/api.js';
 import { regions } from './modules/places.js';
 
@@ -98,6 +99,46 @@ import { regions } from './modules/places.js';
     return { label: kinds[post.kind], title: post.author, body: post.body };
   }
 
+  function applyPostChange(post, result, card) {
+    const update = entries => entries.flatMap(entry => entry.id !== post.id ? [entry] :
+      result.removed ? [] : [{ ...entry, ...result.post }]);
+    sharedPosts = update(sharedPosts);
+    mySharedPosts = update(mySharedPosts);
+    posts = update(posts);
+    const section = card.closest('#single-post-content');
+    if (section) {
+      section.replaceChildren(result.removed ? element('p', '這則內容已刪除。') :
+        makePost({ ...post, ...result.post }));
+    } else {
+      resetFeed(Math.max(displayed, pageSize));
+    }
+  }
+
+  function sharedAudio(post, article) {
+    const player = document.createElement('audio');
+    player.controls = true;
+    player.hidden = true;
+    const button = element('button', '播放禱告錄音', 'button secondary');
+    button.type = 'button';
+    const status = element('p', '可聆聽至 ' + dateFormat.format(post.expiresAt), 'post-date');
+    button.addEventListener('click', async () => {
+      button.disabled = true;
+      try {
+        const blob = await request('/api/voyage/audio?id=' + encodeURIComponent(post.id), { auth: true, blob: true });
+        if (!article.isConnected || post.expiresAt <= Date.now()) return;
+        player.src = URL.createObjectURL(blob);
+        urls.push(player.src);
+        player.hidden = false;
+        button.hidden = true;
+        player.play().catch(() => {});
+      } catch (error) {
+        status.textContent = error.message;
+        button.disabled = false;
+      }
+    });
+    article.append(button, player, status);
+  }
+
   function makePost(post) {
     const article = element('article', '', 'card');
     article.dataset.postId = post.id;
@@ -107,6 +148,7 @@ import { regions } from './modules/places.js';
     article.append(element('p', kinds[post.kind] + audienceLabel, 'eyebrow'), element('h3', post.author), time);
     if (post.body) article.append(element('p', post.body, 'post-text'));
     if (!post.shared && post.kind === 'audio') article.append(element('p', '此裝置的錄音', 'post-date'));
+    if (post.shared && post.kind === 'audio') sharedAudio(post, article);
     if (post.audio) {
       const player = document.createElement('audio');
       player.controls = true;
@@ -117,8 +159,12 @@ import { regions } from './modules/places.js';
       article.append(player, element('p', '可聆聽至 ' + dateFormat.format(post.timestamp + lifetime), 'post-date'));
     }
     const thread = post.threadKind || 'feed';
-    article.append(postActions(thread, post.id, post.shared ? replyPanel(thread, post.id) : null,
-      { privatePost: post.audience != null && post.audience !== 'public', local: !post.shared, content: sharePostContent(post) }));
+    article.append(thread === 'reflection' ? discussionActions(post) :
+      postActions(thread, post.id, post.shared ? replyPanel(thread, post.id) : null,
+        { privatePost: post.audience != null && post.audience !== 'public', local: !post.shared, content: sharePostContent(post) }));
+    if (post.mine || post.audio) article.append(ownPostControls(post, thread, result => applyPostChange(post, result, article), {
+      localDelete: post.audio ? () => transact('readwrite', store => store.delete(post.id)) : undefined,
+    }));
     return article;
   }
 
@@ -132,8 +178,10 @@ import { regions } from './modules/places.js';
     source.append(element('span', title));
     const date = element('time', dateFormat.format(post.timestamp), 'post-date');
     date.dateTime = new Date(post.timestamp).toISOString();
-    article.append(element('p', '團契主題回應', 'eyebrow'), source,
-      element('h3', post.author), date, element('p', post.body, 'post-text'));
+    article.append(element('p', '團契主題・' + (discussionLabels[post.intent] || '回應'), 'eyebrow'), source,
+      element('h3', post.author), date, element('p', post.body, 'post-text'), discussionActions(post, kind === 'reflection'));
+    if (post.mine) article.append(ownPostControls(post, kind === 'reflection' ? 'discussion-reply' : 'reflection',
+      result => applyPostChange(post, result, article)));
     return article;
   }
 
@@ -231,6 +279,15 @@ import { regions } from './modules/places.js';
   async function purgeExpired() {
     clearTimeout(expiryTimer);
     const now = Date.now();
+    const active = entries => entries.filter(post => !post.expiresAt || post.expiresAt > now);
+    const shared = active(sharedPosts);
+    const mine = active(mySharedPosts);
+    if (shared.length !== sharedPosts.length || mine.length !== mySharedPosts.length) {
+      sharedPosts = shared;
+      mySharedPosts = mine;
+      resetFeed(Math.max(displayed, pageSize));
+      if (location.hash === '#post') loadSinglePost();
+    }
     const expired = posts.filter(post => post.kind === 'audio' && post.timestamp + lifetime <= now);
     if (expired.length) {
       const expiredIds = new Set(expired.map(post => post.id));
@@ -250,7 +307,8 @@ import { regions } from './modules/places.js';
       resume.hidden = !savedDraft;
       await transact('readwrite', store => savedDraft ? store.put(savedDraft) : store.delete(draftId)).catch(() => {});
     }
-    const next = Math.min(savedDraft?.audio ? savedDraft.timestamp + lifetime : Infinity, ...posts.filter(post => post.kind === 'audio').map(post => post.timestamp + lifetime));
+    const next = Math.min(savedDraft?.audio ? savedDraft.timestamp + lifetime : Infinity, ...posts.filter(post => post.kind === 'audio').map(post => post.timestamp + lifetime),
+      ...sharedPosts.concat(mySharedPosts).filter(post => post.expiresAt).map(post => post.expiresAt));
     if (Number.isFinite(next)) expiryTimer = setTimeout(purgeExpired, Math.max(0, next - Date.now()));
   }
 
@@ -310,6 +368,7 @@ import { regions } from './modules/places.js';
   }
 
   function setPreview(audio) {
+    if (pendingTextOperation?.kind === 'audio') pendingTextOperation = undefined;
     clearPreview();
     currentAudio = audio;
     previewUrl = URL.createObjectURL(audio);
@@ -420,6 +479,7 @@ import { regions } from './modules/places.js';
     }
     if (append) appendPage(target);
     else resetFeed();
+    purgeExpired();
     const failures = [feed.status === 'rejected' && '動態貼文', prayers.status === 'rejected' && '舊版代禱'].filter(Boolean);
     streamStatus.textContent = failures.length ? '無法載入' + failures.join('與') + '，可重新讀取。' : '';
     moreButton.textContent = failures.length ? '重新讀取動態' : '載入更多';
@@ -453,10 +513,17 @@ import { regions } from './modules/places.js';
     let published;
     try {
       if (kind === 'audio') {
-        const post = { id: crypto.randomUUID(), kind, body: '', author: profile?.nickname || '我',
-          timestamp: Date.now(), audience: 'private', audio: currentAudio };
-        await transact('readwrite', store => store.add(post));
-        posts.push(post);
+        if (pendingTextOperation?.kind !== 'audio') {
+          pendingTextOperation = { kind: 'audio', operationId: crypto.randomUUID() };
+        }
+        const form = new FormData();
+        form.append('audio', currentAudio, 'prayer-recording');
+        form.append('operationId', pendingTextOperation.operationId);
+        const { post } = await request('/api/voyage/audio', { auth: true, body: form });
+        published = { ...post, shared: true };
+        sharedPosts = [published, ...sharedPosts.filter(entry => entry.id !== post.id)];
+        mySharedPosts = [published, ...mySharedPosts.filter(entry => entry.id !== post.id)];
+        pendingTextOperation = undefined;
       } else {
         const anonymous = kind === 'prayer' && selectedAnonymous;
         if (!pendingTextOperation || pendingTextOperation.text !== text ||
@@ -478,11 +545,11 @@ import { regions } from './modules/places.js';
       collapseComposer();
       resetFeed();
       if (kind === 'audio') await purgeExpired();
-      feedStatus.textContent = kind === 'audio' ? '錄音已儲存至這個裝置的「我的禱告」。' : '貼文已儲存到伺服器。';
+      feedStatus.textContent = kind === 'audio' ? '禱告錄音已發布，團契成員可在 72 小時內聆聽。' : '貼文已儲存到伺服器。';
     } catch (error) {
       recovery.hidden = false;
-      if (kind !== 'audio' && database) await saveComposeDraft({ keepEditor: true });
-      const retained = kind !== 'audio' && savedDraft?.pendingTextOperation?.operationId === pendingTextOperation?.operationId;
+      if (database) await saveComposeDraft({ keepEditor: true });
+      const retained = pendingTextOperation && savedDraft?.pendingTextOperation?.operationId === pendingTextOperation.operationId;
       feedStatus.textContent = error.message + (retained ? ' 草稿已儲存，可以重試。' : ' 內容已保留，可以重試或儲存草稿。');
     } finally {
       publishing = false;
@@ -771,8 +838,8 @@ import { regions } from './modules/places.js';
     selectedAudience = ['friends', 'private'].includes(savedDraft.audience) ? 'private' : 'public';
     selectedAnonymous = savedDraft.anonymous === true;
     feedText.value = savedDraft.body;
-    pendingTextOperation = savedDraft.pendingTextOperation;
     if (savedDraft.audio) setPreview(savedDraft.audio);
+    pendingTextOperation = savedDraft.pendingTextOperation;
     resume.hidden = true;
     updateComposer();
   });
@@ -784,7 +851,10 @@ import { regions } from './modules/places.js';
   feedForm.addEventListener('submit', event => {
     event.preventDefault();
     if (publishButton.disabled || audienceDialog.open) return;
-    if (feedForm.elements['post-kind'].value === 'audio') { publishPost(); return; }
+    if (feedForm.elements['post-kind'].value === 'audio') {
+      if (confirm('公開這段禱告錄音給團契成員聆聽 72 小時？')) publishPost();
+      return;
+    }
     audienceDialog.returnValue = 'cancel';
     audience.value = selectedAudience;
     anonymousOption.hidden = feedForm.elements['post-kind'].value !== 'prayer';

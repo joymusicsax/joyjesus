@@ -108,7 +108,7 @@ function renderBulletin() {
   const series = upcomingSeries[0];
   const week = series?.weeks[0];
   const rows = [
-    ['實體', 'calendar', physical.find(event => event.featured) || physical[0], eventsFailed],
+    ['實體', 'discussion', physical.find(event => event.featured) || physical[0], eventsFailed],
     ['線上', 'discussion', week && {
       date: week.date, title: week.topic || series.name, href: '#series-discussion/' + series.id + '.' + week.n,
     }, seriesFailed],
@@ -116,7 +116,7 @@ function renderBulletin() {
     if (!event) return node('p', failed ? '目前無法載入' + kind + '聚會。' : '目前沒有近期' + kind + '聚會。');
     const row = iconLink('開啟' + kind + '聚會：' + event.title, icon);
     row.classList.add('card', 'gathering-card', 'bulletin-event');
-    row.href = event.href || '#event-discussion/' + event.id;
+    row.href = event.href || '#event-discussion/' + event.id + '/comments';
     const content = node('div', '', 'bulletin-event-text');
     content.append(node('span', kind + '聚會', 'eyebrow'), node('strong', event.title));
     row.prepend(gatheringDate(event.date), content);
@@ -137,9 +137,9 @@ function renderCards() {
     header.append(title, node('span', event.region || '其他', 'event-region'));
     if (event.category === 'service') header.append(node('span', '服務', 'event-region'));
     const actions = node('div', '', 'gathering-actions');
-    const discuss = iconLink('討論', 'discussion');
+    const discuss = iconLink('留言：' + event.title, 'discussion');
     discuss.classList.add('button', 'secondary');
-    discuss.href = '#event-discussion/' + event.id;
+    discuss.href = '#event-discussion/' + event.id + '/comments';
     const join = node('button', '', 'button secondary');
     join.type = 'button';
     updateJoinButton(join, activityFor(event).joined);
@@ -241,9 +241,9 @@ function seriesWeekCard(entry, week) {
   const card = node('article', '', 'card gathering-card');
   const content = node('div', '', 'gathering-content');
   const actions = node('div', '', 'gathering-actions');
-  const discuss = node('a', '留言', 'button secondary');
+  const discuss = iconLink('留言：' + name, 'discussion');
+  discuss.classList.add('button', 'secondary');
   discuss.href = '#series-discussion/' + thread;
-  discuss.setAttribute('aria-label', '留言：' + name);
   const join = node('button', '', 'button secondary');
   join.type = 'button';
   const feedback = node('p', '', 'post-date series-week-feedback');
@@ -322,7 +322,7 @@ async function renderDiscussion() {
     return;
   }
   if (!location.hash.startsWith('#event-discussion/')) return;
-  const id = location.hash.slice('#event-discussion/'.length);
+  const [id, section] = location.hash.slice('#event-discussion/'.length).split('/');
   const heading = document.querySelector('#event-discussion-title');
   heading.textContent = events.find(entry => entry.id === id)?.title || '活動討論';
   panel.replaceChildren(node('p', '載入團契內容中…'));
@@ -378,7 +378,7 @@ async function renderDiscussion() {
   card.append(postActions('event', event.id, comments, options));
   panel.append(card);
   const action = new URL(location.href).searchParams;
-  if (action.get('event') === event.id && action.get('action') === 'comments') comments.open = true;
+  if (section === 'comments' || (action.get('event') === event.id && action.get('action') === 'comments')) comments.open = true;
   if (options.shareKind === 'activity' && action.get('event') === event.id && action.get('action') === 'join') {
     const join = [...card.querySelectorAll('button')].find(button => ['參加', '已參加'].includes(button.textContent));
     join?.focus();

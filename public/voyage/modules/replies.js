@@ -1,6 +1,18 @@
+import { ownPostControls } from './post-management.js';
 import { postActions, refreshPostActions } from './post-actions.js';
 import { request } from './api.js';
 import { node } from './state.js';
+
+export const discussionLabels = { discussion: '發起討論', comment: '回應', 'reading-question': '提問' };
+
+export function discussionActions(entry, nested = false) {
+  const kind = nested ? 'discussion-reply' : 'reflection';
+  const threaded = !nested && entry.intent === 'discussion';
+  return postActions(kind, entry.id, threaded ? replyPanel(kind, entry.id) : null, {
+    heartOnly: !threaded,
+    content: { label: '團契討論', title: entry.author, body: entry.body },
+  });
+}
 
 export function replyPanel(kind, threadId, localNotes = []) {
   const panel = node('details', '', 'shared-replies');
@@ -27,7 +39,8 @@ export function replyPanel(kind, threadId, localNotes = []) {
   if (kind === 'event' || kind === 'series') {
     const selectLabel = node('label', '留言類型');
     intent = document.createElement('select');
-    intent.append(new Option('一般回應', 'comment'), new Option('讀經提問', 'reading-question'));
+    for (const [value, label] of Object.entries(discussionLabels)) intent.add(new Option(label, value));
+    intent.value = 'comment';
     selectLabel.append(intent);
     form.append(selectLabel);
   }
@@ -39,15 +52,28 @@ export function replyPanel(kind, threadId, localNotes = []) {
   let operation;
   const ids = new Set();
 
-  function show(entry) {
-    if (ids.has(entry.id)) return;
+  function show(entry, previous) {
+    if (!previous && ids.has(entry.id)) return;
     ids.add(entry.id);
     const row = node('article', '', 'reply');
-    row.append(node('strong', entry.author), node('p', entry.body));
-    if (kind === 'event') row.append(postActions('reflection', entry.id, replyPanel('reflection', entry.id), {
-      content: { label: '團契主題分享', title: entry.author, body: entry.body },
-    }));
-    list.append(row);
+    row.append(node('strong', entry.author));
+    const scoped = ['event', 'series', 'reflection'].includes(kind);
+    if (scoped) row.append(' ', node('span', discussionLabels[entry.intent] || '回應', 'event-region'));
+    row.append(node('p', entry.body));
+    if (scoped) row.append(discussionActions(entry, kind === 'reflection'));
+    if (scoped && entry.mine) {
+      const target = kind === 'reflection' ? 'discussion-reply' : 'reflection';
+      row.append(ownPostControls(entry, target, result => {
+        if (result.removed) {
+          ids.delete(entry.id);
+          row.remove();
+          refreshPostActions(kind, threadId);
+        } else show(result.post, row);
+        document.dispatchEvent(new Event('voyage-discussion-updated'));
+      }));
+    }
+    if (previous) previous.replaceWith(row);
+    else list.append(row);
   }
 
   async function load() {
@@ -58,7 +84,7 @@ export function replyPanel(kind, threadId, localNotes = []) {
       const params = new URLSearchParams({ kind, threadId });
       if (cursor) params.set('cursor', cursor);
       const data = await request('/api/voyage/replies?' + params, { auth: true });
-      data.entries.forEach(show);
+      data.entries.forEach(entry => show(entry));
       cursor = data.next;
       more.hidden = !cursor;
       loaded = true;

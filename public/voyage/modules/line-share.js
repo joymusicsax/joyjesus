@@ -18,6 +18,7 @@ export function shareCard(kind, id, content = {}) {
     event: ['查看主題', '加入討論', 'comments'],
     activity: ['查看活動', '前往報名', 'join'],
     profile: ['查看名片'],
+    reflection: ['查看討論', '前往留言', 'comments'],
   };
   const [primary, secondary, target] = destinations[kind] || ['查看貼文', '前往留言', 'comments'];
   return {
