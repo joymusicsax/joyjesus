@@ -14,3 +14,10 @@ main { max-width: 1050px; }
 #series-form { margin-top: .8rem; }
 #series-weeks { margin-block: .8rem; border: 1px solid var(--line); border-radius: .45rem; }
 .admin-week { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 175px), 1fr)); gap: .5rem; margin-bottom: .45rem; }
+.managed-member { margin-top: .55rem; padding: .55rem; border: 1px solid var(--line); border-radius: .55rem; }
+.managed-member > summary { font-weight: 650; }
+.survey-submission-group { margin-top: .55rem; padding-top: .55rem; border-top: 1px solid var(--line); }
+.survey-submission-group h4 { margin: 0 0 .2rem; }
+.survey-submission-group details { margin-top: .35rem; }
+.survey-answer { white-space: pre-wrap; overflow-wrap: anywhere; margin-block: .35rem; }
+.survey-answer dd { margin: 0 0 .4rem 0; }

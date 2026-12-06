@@ -161,19 +161,83 @@ function drawPending() {
   }
 }
 
+const surveyDate = new Intl.DateTimeFormat('zh-TW', {
+  dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Taipei',
+});
+const demoSubmissions = [
+  { type: '小船問卷', submittedAt: '2026-12-02T20:35:00+08:00', full: '我想認識願意一起讀經的夥伴。\n這個月想為一位夥伴代禱。' },
+];
+
+function drawSubmissions(container, submissions) {
+  container.replaceChildren();
+  const types = [...new Set(['小船問卷', '大船問卷', ...submissions.map(entry => entry.type || '其他問卷')])];
+  for (const type of types) {
+    const group = node('div', '', 'survey-submission-group');
+    const entries = submissions.filter(entry => (entry.type || '其他問卷') === type);
+    group.append(node('h4', type));
+    if (!entries.length) group.append(node('p', '尚未提交。', 'post-date'));
+    for (const [index, entry] of entries.entries()) {
+      const details = node('details', '');
+      details.open = index === 0;
+      const date = entry.submittedAt && new Date(entry.submittedAt);
+      const label = date && Number.isFinite(+date) ? surveyDate.format(date) : '提交時間未記錄';
+      details.append(node('summary', (index === 0 ? '最新提交｜' : '先前提交｜') + label));
+      if (entry.full) details.append(node('p', entry.full, 'survey-answer'));
+      else if (entry.answers?.length) {
+        const answers = node('dl', '', 'survey-answer');
+        for (const answer of entry.answers) answers.append(node('dt', answer.label), node('dd', answer.value));
+        details.append(answers);
+      } else details.append(node('p', '原始紀錄沒有可顯示的回答。'));
+      group.append(details);
+    }
+    container.append(group);
+  }
+}
+
+function memberCard(member) {
+  const details = node('details', '', 'managed-member');
+  const summary = node('summary', member.name + [member.status, member.circle].filter(Boolean)
+    .map(value => '・' + value).join(''));
+  const content = node('div', '', 'managed-surveys');
+  content.setAttribute('aria-live', 'polite');
+  details.append(summary, content);
+  let loading = false;
+  let loaded = false;
+  async function loadResponses() {
+    if (loaded || loading || !details.open) return;
+    loading = true;
+    content.replaceChildren(node('p', '正在讀取填表資料…'));
+    try {
+      const { submissions } = demo ? { submissions: member.submissions || [] } :
+        await request('/api/voyage/admin/crew?member=' + encodeURIComponent(member.id), { auth: true });
+      if (!details.isConnected) return;
+      drawSubmissions(content, submissions);
+      loaded = true;
+    } catch (error) {
+      content.replaceChildren(node('p', error.message), button('重新讀取', loadResponses));
+    } finally {
+      loading = false;
+    }
+  }
+  details.addEventListener('toggle', loadResponses);
+  return details;
+}
+
 function drawCrews() {
   const roster = document.querySelector('#managed-crews');
   roster.replaceChildren();
-  for (const boat of data.boats) {
+  const groups = [...data.boats];
+  if (data.supervisor && crew.some(member => !member.boatId)) groups.push({ id: null, name: '尚未分船' });
+  for (const boat of groups) {
     const group = node('details', '', 'admin-entry');
-    group.open = data.boats.length === 1;
-    group.append(node('summary', boat.name));
-    const names = crew.filter(member => member.boat === boat.name);
-    if (!names.length) group.append(node('p', '這艘小船目前沒有可顯示的船員。'));
-    for (const member of names) group.append(node('p', member.name + (member.status ? '・' + member.status : '')));
+    group.open = groups.length === 1;
+    const members = crew.filter(member => member.boatId === boat.id);
+    group.append(node('summary', boat.name + '（' + members.length + ' 人）'));
+    if (!members.length) group.append(node('p', '這艘小船目前沒有可顯示的船員。'));
+    group.append(...members.map(memberCard));
     roster.append(group);
   }
-  if (!data.boats.length) roster.append(node('p', '目前沒有小船。'));
+  if (!groups.length) roster.append(node('p', '目前沒有可顯示的船員。'));
   drawPending();
 }
 
@@ -253,13 +317,15 @@ function render() {
 async function loadWorkspace({ initial = false } = {}) {
   workspace.hidden = true;
   const next = await request('/api/voyage/admin/workspace', { auth: true });
-  const [memberData, seriesData] = await Promise.all([
-    next.captain || next.supervisor ? request('/api/me', { auth: true }) : {},
+  const canManageCrew = next.captain || next.supervisor;
+  const [memberData, seriesData, roster] = await Promise.all([
+    canManageCrew ? request('/api/me', { auth: true }) : {},
     next.supervisor ? request('/api/series/admin', { auth: true }) : {},
+    canManageCrew ? request('/api/voyage/admin/crew', { auth: true }) : {},
   ]);
   if (initial && demo) return;
   data = next;
-  crew = memberData.crew || [];
+  crew = roster.members || [];
   pending = memberData.pending || [];
   series = seriesData.series || [];
   demo = false;
@@ -287,7 +353,10 @@ document.querySelector('#admin-demo').addEventListener('click', () => {
     boats: [{ id: 'demo-boat', name: '恩典漂漂船' }],
     events: [{ id: 'demo-event', title: '週末小船交流', date: '2026-12-12', region: '北' }],
   };
-  crew = [{ name: '小恩', boat: '恩典漂漂船', status: '待船長聯繫' }];
+  crew = [
+    { id: 'demo-en', name: '小恩', boatId: 'demo-boat', status: '待船長聯繫', submissions: demoSubmissions },
+    { id: 'demo-ho', name: '阿和', boatId: 'demo-boat' },
+  ];
   pending = [{ id: 'demo-log', name: '小恩', quest: '團契出席' }];
   series = [{ id: 'demo-series', name: '在同行中學習彼此相愛', current: true,
     weeks: [{ date: '2026-12-09', topic: '聽見彼此的需要' }] }];
