@@ -67,10 +67,11 @@
           <p class="post-date" id="feed-count">0 / 1500</p>
         </div>
         <div id="audio-fields" hidden>
-          <p>錄音暫存 72 小時，每則最多錄製 3 分鐘。</p>
+          <p id="record-hint">錄音暫存 72 小時。按「開始錄音」，可隨時暫停、繼續；準備好就按「發佈」直接送出。</p>
           <div class="actions">
-            <button class="button secondary" id="record-start" type="button">開始錄音</button>
-            <button class="button secondary" id="record-stop" type="button" disabled>停止錄音</button>
+            <button class="button secondary record-toggle" id="record-toggle" type="button">
+              <span class="rec-dot" aria-hidden="true"></span><span class="rec-label">開始錄音</span><span class="rec-time" hidden>00:00</span>
+            </button>
           </div>
           <audio id="record-preview" controls hidden></audio>
           <button class="button secondary" id="record-remove" type="button" hidden>移除錄音</button>

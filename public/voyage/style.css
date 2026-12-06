@@ -220,3 +220,13 @@ a.gathering-card.bulletin-event { grid-template-columns: 4.25rem minmax(0, 1fr) 
 .discussion-source { display: inline-flex; gap: .4rem; justify-content: flex-start; text-decoration: none; font-weight: 700; }
 
 .series-week-feedback:empty, #gathering-series-status:empty { display: none; }
+
+/* 禱告錄音：單一錄音鍵（開始 / 錄音中 / 繼續錄音） */
+.record-toggle { min-width: 11rem; }
+.record-toggle .rec-dot { display: none; width: .7rem; height: .7rem; border-radius: 50%; background: #d92d20; flex: none; }
+.record-toggle.is-recording, .record-toggle.is-paused { border-color: #d92d20; }
+.record-toggle.is-recording .rec-dot { display: inline-block; animation: rec-blink 1s steps(1, end) infinite; }
+.record-toggle.is-paused .rec-dot { display: inline-block; opacity: .45; }
+.record-toggle .rec-time { font-variant-numeric: tabular-nums; }
+@keyframes rec-blink { 50% { opacity: .15; } }
+@media (prefers-reduced-motion: reduce) { .record-toggle.is-recording .rec-dot { animation: none; } }
