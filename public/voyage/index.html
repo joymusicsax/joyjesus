@@ -43,8 +43,9 @@
       <h1 id="home-title" class="visually-hidden">首頁</h1>
       <aside class="card bulletin" aria-labelledby="bulletin-title">
         <h2 id="bulletin-title">公告欄</h2>
-        <p id="bulletin-event"><a href="#gatherings" class="icon-link" aria-label="查看聚會消息" title="查看聚會消息"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#calendar"></use></svg></a></p>
-        <p><a href="#topic" class="icon-link" aria-label="團契主題預習與討論" title="團契主題預習與討論"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#discussion"></use></svg></a></p>
+        <div id="bulletin-events" class="stack" aria-live="polite">
+          <p>正在載入近期聚會…</p>
+        </div>
       </aside>
 
       <form class="card composer" id="feed-form">
@@ -278,10 +279,15 @@
 
     <section id="gatherings" aria-labelledby="gatherings-title" hidden>
       <h1 id="gatherings-title">聚會消息</h1>
-      <div class="gathering-toolbar"><p class="post-date">團契近期活動</p><div class="actions"><a href="#start-service" class="icon-link" aria-label="發起服務" title="發起服務"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#heart"></use></svg></a><a href="#start-event" class="icon-link" aria-label="發起活動" title="發起活動"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#calendar-add"></use></svg></a></div></div>
+      <div class="gathering-toolbar"><h2>近期活動</h2><div class="actions"><a href="#start-service" class="icon-link" aria-label="發起服務" title="發起服務"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#heart"></use></svg></a><a href="#start-event" class="icon-link" aria-label="發起活動" title="發起活動"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#calendar-add"></use></svg></a></div></div>
       <button class="button secondary" id="reload-events" type="button" hidden>重新載入</button>
       <div id="event-list" class="gathering-list" tabindex="0" role="region" aria-label="聚會卡片，可向下捲動"></div>
       <p id="meeting-status" role="status"></p>
+      <section class="card" id="gathering-series" aria-labelledby="gathering-series-title">
+        <h2 id="gathering-series-title">團契聚會</h2>
+        <p id="gathering-series-status" role="status"></p>
+        <div id="gathering-series-list" class="stack"></div>
+      </section>
     </section>
 
     <section id="event-discussion" aria-labelledby="event-discussion-title" hidden>

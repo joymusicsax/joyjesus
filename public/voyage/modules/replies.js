@@ -24,7 +24,7 @@ export function replyPanel(kind, threadId, localNotes = []) {
   const send = node('button', '送出留言', 'button');
   send.type = 'submit';
   let intent;
-  if (kind === 'event') {
+  if (kind === 'event' || kind === 'series') {
     const selectLabel = node('label', '留言類型');
     intent = document.createElement('select');
     intent.append(new Option('一般回應', 'comment'), new Option('讀經提問', 'reading-question'));

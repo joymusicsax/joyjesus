@@ -170,7 +170,9 @@ audio { display: block; width: 100%; max-width: 26rem; margin-top: .65rem; }
 .member-links .link-icon { width: 2rem; height: 2rem; }
 .member-links .marine-icon { width: 2.8rem; height: 2.8rem; }
 .gathering-actions .icon-link { padding: 0; }
-#bulletin-event { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
+a.gathering-card.bulletin-event { grid-template-columns: 4.25rem minmax(0, 1fr) auto; justify-items: stretch; text-align: left; }
+.bulletin-event-text { display: grid; min-width: 0; overflow-wrap: anywhere; }
+.bulletin-event-text .eyebrow { margin: 0; }
 .nav .icon-link { grid-template-rows: 2.2rem auto; gap: .15rem; }
 .shortcut-label { line-height: 1.25; }
 .member-links .icon-link { grid-template-rows: 2.8rem auto; gap: .35rem; }
@@ -206,3 +208,7 @@ audio { display: block; width: 100%; max-width: 26rem; margin-top: .65rem; }
 .line-share-avatar { display: block; width: 3rem; height: 3rem; object-fit: cover; border-radius: 50%; }
 .line-share-cta { display: block; margin-top: .4rem; padding: .35rem; text-align: center; border-radius: .45rem; color: #15595b; background: #dcefea; font-weight: 650; }
 .post-share { max-height: 90dvh; overflow: auto; }
+
+#gathering-series { margin-top: 1rem; }
+.gathering-series-group > summary { cursor: pointer; padding: .45rem 0; }
+.gathering-series-group > a { margin-top: .45rem; }

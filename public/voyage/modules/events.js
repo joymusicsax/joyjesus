@@ -8,6 +8,7 @@ import { iconLink } from './icons.js';
 const form = document.querySelector('#event-form');
 const status = document.querySelector('#event-status');
 const list = document.querySelector('#event-list');
+const bulletin = document.querySelector('#bulletin-events');
 const meetingStatus = document.querySelector('#meeting-status');
 const panel = document.querySelector('#event-discussion-panel');
 const dialog = document.querySelector('#calendar-dialog');
@@ -86,16 +87,37 @@ cancelJoin.addEventListener('click', () => {
   dialog.close();
 });
 
+function gatheringDate(value) {
+  const taipeiDay = value.length === 10 ? value :
+    new Intl.DateTimeFormat('sv-SE', { dateStyle: 'short', timeZone: 'Asia/Taipei' }).format(new Date(value));
+  const [, month, day] = taipeiDay.split('-');
+  const date = node('time', Number(month) + '/' + Number(day), 'gathering-date');
+  date.dateTime = value;
+  return date;
+}
+
+function renderBulletin() {
+  const rows = [['實體', 'calendar'], ['線上', 'discussion']].map(([kind, icon]) => {
+    const matches = events.filter(event => event.kind === kind);
+    const event = matches.find(event => event.featured) || matches[0];
+    if (!event) return node('p', '目前沒有近期' + kind + '聚會。');
+    const row = iconLink('開啟' + kind + '聚會：' + event.title, icon);
+    row.classList.add('card', 'gathering-card', 'bulletin-event');
+    row.href = '#event-discussion/' + event.id;
+    const content = node('div', '', 'bulletin-event-text');
+    content.append(node('span', kind + '聚會', 'eyebrow'), node('strong', event.title));
+    row.prepend(gatheringDate(event.date), content);
+    return row;
+  });
+  bulletin.replaceChildren(...rows);
+}
+
 function renderCards() {
   list.replaceChildren();
   const entries = events;
   for (const event of entries) {
     const card = node('article', '', 'card gathering-card');
-    const taipeiDay = event.date.length === 10 ? event.date :
-      new Intl.DateTimeFormat('sv-SE', { dateStyle: 'short', timeZone: 'Asia/Taipei' }).format(new Date(event.date));
-    const [, month, day] = taipeiDay.split('-');
-    const date = node('time', Number(month) + '/' + Number(day), 'gathering-date');
-    date.dateTime = event.date;
+    const date = gatheringDate(event.date);
     const content = node('div', '', 'gathering-content');
     const title = node('h2', event.title);
     const header = node('div', '', 'gathering-card-heading');
@@ -130,19 +152,18 @@ async function loadEvents(fresh = false) {
     const data = await request('/api/public/events', { fresh });
     events = data.events.filter(event => event.date && Number.isFinite(Date.parse(event.date)));
     renderCards();
+    renderBulletin();
     const featured = events.find(event => event.featured) || events[0];
     if (featured) {
-      const link = iconLink('查看聚會：' + featured.title, 'calendar');
-      link.href = '#event-discussion/' + featured.id;
-      document.querySelector('#bulletin-event').replaceChildren(node('span', '近期聚會｜' + featured.title), link);
       const topic = iconLink('開啟場次內容：' + featured.title, 'discussion');
-      topic.href = link.getAttribute('href');
+      topic.href = '#event-discussion/' + featured.id;
       document.querySelector('#topic-source').replaceChildren(node('h2', featured.title), topic,
         postActions('event', featured.id, replyPanel('event', featured.id), eventShareOptions(featured)));
     }
     meetingStatus.textContent = events.length ? '' : '目前沒有已排定的聚會。';
   } catch (error) {
     meetingStatus.textContent = error.message;
+    if (!events.length) bulletin.replaceChildren(node('p', '目前無法載入近期聚會。'));
     reload.hidden = false;
   }
 }
@@ -193,8 +214,62 @@ function eventShareOptions(event) {
   };
 }
 
+const seriesList = document.querySelector('#gathering-series-list');
+const seriesStatus = document.querySelector('#gathering-series-status');
+let seriesLoading;
+let seriesLoaded = false;
+
+function loadSeries() {
+  if (seriesLoaded || seriesLoading || location.hash !== '#gatherings') return;
+  seriesStatus.textContent = '正在載入團契系列…';
+  seriesLoading = request('/api/voyage/series', { auth: true }).then(({ series }) => {
+    seriesList.replaceChildren(...series.map(entry => {
+      const group = node('details', '', 'gathering-series-group');
+      group.open = entry.current;
+      const title = node('summary', entry.name);
+      if (entry.current) title.append(' ', node('span', '目前系列', 'event-region'));
+      group.append(title);
+      if (entry.subtitle) group.append(node('p', entry.subtitle));
+      for (const week of entry.weeks) {
+        const name = week.topic || '第 ' + week.n + ' 週';
+        const link = iconLink('參與討論：' + name, 'discussion');
+        link.href = '#series-discussion/' + entry.id + '.' + week.n;
+        link.classList.add('card', 'gathering-card', 'bulletin-event');
+        link.prepend(gatheringDate(week.date), node('strong', name, 'bulletin-event-text'));
+        group.append(link);
+      }
+      if (!entry.weeks.length) group.append(node('p', '尚未安排聚會。'));
+      return group;
+    }));
+    seriesStatus.textContent = series.length ? '' : '目前沒有團契系列。';
+    seriesLoaded = true;
+  }).catch(error => { seriesStatus.textContent = error.message; })
+    .finally(() => { seriesLoading = null; });
+}
+window.addEventListener('hashchange', loadSeries);
+loadSeries();
+
 async function renderDiscussion() {
   const serial = ++discussionRequest;
+  if (location.hash.startsWith('#series-discussion/')) {
+    const thread = location.hash.slice('#series-discussion/'.length);
+    const heading = document.querySelector('#event-discussion-title');
+    heading.textContent = '團契聚會討論';
+    panel.replaceChildren(node('p', '正在載入團契聚會…'));
+    try {
+      const { week } = await request('/api/voyage/series?week=' + encodeURIComponent(thread), { auth: true });
+      if (serial !== discussionRequest) return;
+      heading.textContent = week.topic || '第 ' + week.n + ' 週';
+      const card = node('article', '', 'card');
+      const comments = replyPanel('series', thread);
+      card.append(node('p', week.series + '・' + week.date, 'eyebrow'), comments);
+      panel.replaceChildren(card);
+      comments.open = true;
+    } catch (error) {
+      if (serial === discussionRequest) panel.replaceChildren(node('p', error.message));
+    }
+    return;
+  }
   if (!location.hash.startsWith('#event-discussion/')) return;
   const id = location.hash.slice('#event-discussion/'.length);
   const heading = document.querySelector('#event-discussion-title');
