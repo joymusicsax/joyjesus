@@ -1,6 +1,7 @@
+import { isEvent } from '../../lib/voyage-community.js';
 // GET /api/event?id=<聚會 id> — 聚會詳情（需要 LINE 登入）：Notion 欄位＋頁面內文
 // 不回傳「密碼」等敏感欄位。
-import { DB, notion, P, handle, json, verifyLine, HttpError } from '../../lib/notion.js';
+import { notion, P, handle, json, verifyLine, HttpError } from '../../lib/notion.js';
 import { eventRegion } from '../../lib/voyage-events.js';
 import { parseTimes } from '../../lib/time.js';
 
@@ -11,7 +12,7 @@ export const onRequestGet = handle(async ({ env, request }) => {
   const pid = (new URL(request.url).searchParams.get('id') || '').replace(/-/g, '');
   if (!/^[0-9a-f]{32}$/.test(pid)) throw new HttpError(400, '找不到這場聚會');
   const pg = await notion(env, 'pages/' + pid, null, 'GET');
-  if (pg.archived || pg.in_trash || (pg.parent?.database_id || '').replace(/-/g, '') !== DB.events) throw new HttpError(404, '找不到這場聚會');
+  if (!isEvent(pg)) throw new HttpError(404, '找不到這場聚會');
 
   // 頁面內文：段落、標題、清單、引言、圖片
   const blocks = [];

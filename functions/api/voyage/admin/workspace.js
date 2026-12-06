@@ -1,3 +1,4 @@
+import { isEvent } from '../../../../lib/voyage-community.js';
 import {
   DB, P, W, HttpError, boatMap, captainBoats, findMember, handle, id, isSupervisor,
   json, notion, queryAll, readJson, updatePage, verifyLine,
@@ -5,10 +6,6 @@ import {
 import { eventRegion } from '../../../../lib/voyage-events.js';
 
 const pageId = /^[0-9a-f]{32}$/i;
-
-function inDatabase(page, database) {
-  return page.parent?.database_id?.replace(/-/g, '') === database && !page.archived && !page.in_trash;
-}
 
 async function identity(env, request) {
   const user = await verifyLine(env, request);
@@ -59,7 +56,7 @@ export const onRequestPost = handle(async ({ env, request }) => {
     throw new HttpError(400, '請提供有效的活動名稱或公告。');
   }
   const event = await notion(env, 'pages/' + eventId, null, 'GET');
-  if (!inDatabase(event, DB.events)) throw new HttpError(404, '找不到活動。');
+  if (!isEvent(event)) throw new HttpError(404, '找不到活動。');
   if (!supervisor && !ownsEvent(env, event, member)) throw new HttpError(403, '只能管理自己發起的活動。');
 
   if (title && title !== P.title(event, 'Name')) await updatePage(env, eventId, { Name: W.title(title) });

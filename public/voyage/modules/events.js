@@ -1,3 +1,4 @@
+import { replyPanel } from './replies.js';
 import { node, read, write } from './state.js';
 
 import { login, request } from './api.js';
@@ -134,7 +135,7 @@ async function loadEvents(fresh = false) {
       document.querySelector('#bulletin-event').replaceChildren(node('span', '近期聚會｜' + featured.title), link);
       const topic = iconLink('開啟場次內容：' + featured.title, 'discussion');
       topic.href = link.getAttribute('href');
-      document.querySelector('#topic-source').replaceChildren(node('h2', featured.title), topic);
+      document.querySelector('#topic-source').replaceChildren(node('h2', featured.title), topic, replyPanel('event', featured.id));
     }
     meetingStatus.textContent = events.length ? '' : '目前沒有已排定的聚會。';
   } catch (error) {
@@ -208,33 +209,7 @@ async function renderDiscussion() {
   }
   if (event.cover) card.append(renderBlock({ type: 'image', url: event.cover }));
   card.append(...event.blocks.map(renderBlock));
-  const replies = node('div', '');
-  function drawReplies() {
-    replies.replaceChildren(...activityFor(event).replies.map(message => node('p', message, 'reply')));
-  }
-  drawReplies();
-  const replyForm = node('form', '');
-  const label = node('label', '活動留言');
-  const input = document.createElement('input');
-  input.required = true;
-  input.maxLength = 500;
-  label.append(input);
-  const send = node('button', '留言', 'button secondary');
-  send.type = 'submit';
-  const feedback = node('p', '');
-  feedback.setAttribute('role', 'status');
-  replyForm.append(label, send, feedback);
-  replyForm.addEventListener('submit', submission => {
-    submission.preventDefault();
-    const message = input.value.trim();
-    if (!message) return;
-    const activity = activityFor(event);
-    if (storeActivity(event, { ...activity, replies: [...activity.replies, message] }, feedback, '已儲存留言（本機）。')) {
-      input.value = '';
-      drawReplies();
-    }
-  });
-  card.append(replies, replyForm);
+  card.append(replyPanel('event', event.id, activityFor(event).replies));
   panel.append(card);
 }
 

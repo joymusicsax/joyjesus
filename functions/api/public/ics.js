@@ -1,5 +1,6 @@
+import { isEvent } from '../../../lib/voyage-community.js';
 // GET /api/public/ics?id=<聚會 id> — 下載 .ics，加入手機／電腦日曆（台北時間）
-import { DB, notion, P, handle, HttpError, readSeries } from '../../../lib/notion.js';
+import { notion, P, handle, HttpError, readSeries } from '../../../lib/notion.js';
 import { parseTimes } from '../../../lib/time.js';
 
 const esc = (s) => String(s || '').replace(/\\/g, '\\\\').replace(/;/g, '\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
@@ -27,7 +28,7 @@ export const onRequestGet = handle(async ({ env, request }) => {
     pid = (q.get('id') || '').replace(/-/g, '');
     if (!/^[0-9a-f]{32}$/.test(pid)) throw new HttpError(400, '找不到這場聚會');
     const pg = await notion(env, 'pages/' + pid, null, 'GET');
-    if ((pg.parent?.database_id || '').replace(/-/g, '') !== DB.events) throw new HttpError(404, '找不到這場聚會');
+    if (!isEvent(pg)) throw new HttpError(404, '找不到這場聚會');
     title = P.title(pg, 'Name'); date = (P.date(pg, 'Created') || '').slice(0, 10); note = P.text(pg, '備註'); timeText = note;
     back = NEWS_URL;
   }

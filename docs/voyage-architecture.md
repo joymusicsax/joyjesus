@@ -88,3 +88,9 @@ flowchart TB
 ## 正式 LINE 入口
 
 正式版沿用既有 LINE MINI App 的 `/liff/` Endpoint 與原本的 Channel／LIFF ID。Cloudflare Pages 將同一份新版介面提供給 `/liff/`，並保留舊圖文選單網址 `/liff/log`、`/liff/news`、`/liff/deck`，分別進入航海日誌、聚會消息與船員甲板。管理端位於 `/liff/admin/`。
+
+## 跨裝置動態與留言
+
+新版透過 `/api/voyage/feed` 與 `/api/voyage/replies` 儲存文字動態、動態留言和活動留言。資料使用現有 Notion integration 寫入「團契內容」資料庫的獨立標籤「航海動態紀錄」「航海留言紀錄」。聚會、行事曆和管理端的活動讀取排除這兩種紀錄。每次讀寫驗證 LINE 身分並比對成員名冊，私人貼文與其留言僅作者可讀。本站沒有正式好友名單前，發佈介面提供公開與僅限自己兩種範圍。舊裝置的活動留言可帶入編輯框，由本人確認後送出。私人草稿與 72 小時錄音保留本機。
+
+公開文字動態可同步到 Google Sheet 的「公開動態」分頁。將試算表分享給 Google Cloud service account 後，在 Cloudflare Pages 設定 `VOYAGE_SHEETS_ID` 和 Secret `VOYAGE_SHEETS_SERVICE_ACCOUNT`（service account 憑證 JSON）。同步失敗時仍以 Notion 已儲存的紀錄為準。Sheet 不需要設成公開分享。登入時會從 LINE 帶入本人的頭像，無頭像時使用原本的預設圖示。

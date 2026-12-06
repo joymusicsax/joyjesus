@@ -1,3 +1,4 @@
+import { replyPanel } from './modules/replies.js';
 import { login, request } from './modules/api.js';
 import { regions } from './modules/places.js';
 
@@ -32,7 +33,13 @@ import { regions } from './modules/places.js';
   const kinds = { light: '📝 亮光分享', audio: '✝️ 禱告錄音', prayer: '🙏 請求代禱' };
   let crew = [];
   let posts = [];
+  let sharedPosts = [];
+  let mySharedPosts = [];
+  let sharedNext;
+  let sharedLoading = false;
+  let pendingTextOperation;
   let profile;
+  let linePicture;
   let displayed = 0;
   let urls = [];
   let recorder;
@@ -72,7 +79,7 @@ import { regions } from './modules/places.js';
   }
 
   function allPosts() {
-    return posts.filter(post => post.audience !== 'private').sort((first, second) => second.timestamp - first.timestamp);
+    return sharedPosts.concat(posts.filter(post => post.kind === 'audio' && post.audience === 'public')).sort((first, second) => second.timestamp - first.timestamp);
   }
 
   function makePost(post) {
@@ -83,6 +90,8 @@ import { regions } from './modules/places.js';
     const audienceLabel = { private: '・僅限自己', friends: '・限好友' }[post.audience] ?? '';
     article.append(element('p', kinds[post.kind] + audienceLabel, 'eyebrow'), element('h3', post.author), time);
     if (post.body) article.append(element('p', post.body, 'post-text'));
+    if (post.shared) article.append(replyPanel('feed', post.id));
+    else if (post.kind === 'audio') article.append(element('p', '此裝置的錄音', 'post-date'));
     if (post.audio) {
       const player = document.createElement('audio');
       player.controls = true;
@@ -99,7 +108,7 @@ import { regions } from './modules/places.js';
     const entries = allPosts();
     for (const post of entries.slice(displayed, limit)) feedList.append(makePost(post));
     displayed = Math.min(limit, entries.length);
-    pagination.hidden = displayed >= entries.length;
+    pagination.hidden = displayed >= entries.length && !sharedNext;
   }
 
   function resetFeed(limit = pageSize) {
@@ -140,7 +149,7 @@ import { regions } from './modules/places.js';
       ['#my-prayers', post => post.kind !== 'light'],
     ]) {
       const list = document.querySelector(id);
-      const items = posts.filter(predicate).sort((a, b) => b.timestamp - a.timestamp);
+      const items = mySharedPosts.concat(posts).filter(predicate).sort((a, b) => b.timestamp - a.timestamp);
       list.replaceChildren(...(items.length ? items.map(makePost) : [element('p', '目前沒有紀錄。')]));
     }
   }
@@ -324,14 +333,42 @@ import { regions } from './modules/places.js';
     updateComposer();
   }
 
+  async function loadShared(append = false) {
+    if (sharedLoading || (append && !sharedNext)) return;
+    sharedLoading = true;
+    try {
+      const cursor = append ? '?cursor=' + encodeURIComponent(sharedNext) : '';
+      const data = await request('/api/voyage/feed' + cursor, { auth: true });
+      const known = new Set(append ? sharedPosts.map(post => post.id) : []);
+      sharedPosts = (append ? sharedPosts : []).concat(data.entries.filter(post => !known.has(post.id)).map(post => ({ ...post, shared: true })));
+      sharedNext = data.next;
+      if (append) appendPage(displayed + pageSize);
+      else resetFeed();
+    } catch (error) {
+      feedStatus.textContent = error.message;
+      moreButton.textContent = '重新讀取動態';
+      pagination.hidden = false;
+    } finally {
+      sharedLoading = false;
+    }
+  }
+
+  async function loadMine() {
+    try {
+      const data = await request('/api/voyage/feed?mine=1', { auth: true });
+      mySharedPosts = data.entries.map(post => ({ ...post, shared: true }));
+      resetFeed(Math.max(displayed, pageSize));
+    } catch (error) {
+      for (const selector of ['#my-interactions', '#my-prayers']) {
+        document.querySelector(selector).prepend(element('p', error.message));
+      }
+    }
+  }
+
   async function publishPost() {
     if (publishing || publishButton.disabled) return;
     const kind = feedForm.elements['post-kind'].value;
-    const post = {
-      id: crypto.randomUUID(), kind, body: kind === 'audio' ? '' : feedText.value.trim(),
-      author: profile?.nickname || '我的本機筆記', boat: assignedBoat, timestamp: Date.now(), audience: selectedAudience,
-      ...(kind === 'audio' ? { audio: currentAudio } : {}),
-    };
+    const text = kind === 'audio' ? '' : feedText.value.trim();
     publishing = true;
     bodyPanel.hidden = true;
     closeComposer.hidden = true;
@@ -339,19 +376,33 @@ import { regions } from './modules/places.js';
     progress.hidden = false;
     feedStatus.textContent = '正在儲存貼文…';
     try {
-      await transact('readwrite', store => {
-        if (savedDraft) store.delete(draftId);
-        return store.add(post);
-      });
-      savedDraft = undefined;
-      posts.push(post);
+      if (kind === 'audio') {
+        const post = { id: crypto.randomUUID(), kind, body: '', author: profile?.nickname || '我',
+          timestamp: Date.now(), audience: 'private', audio: currentAudio };
+        await transact('readwrite', store => store.add(post));
+        posts.push(post);
+      } else {
+        if (!pendingTextOperation || pendingTextOperation.text !== text ||
+          pendingTextOperation.kind !== kind || pendingTextOperation.audience !== selectedAudience) {
+          pendingTextOperation = { operationId: crypto.randomUUID(), text, kind, audience: selectedAudience };
+        }
+        const data = await request('/api/voyage/feed', { auth: true, body: pendingTextOperation });
+        const post = { ...data.post, shared: true };
+        if (post.audience === 'public') sharedPosts = [post, ...sharedPosts.filter(entry => entry.id !== post.id)];
+        mySharedPosts = [post, ...mySharedPosts.filter(entry => entry.id !== post.id)];
+        pendingTextOperation = undefined;
+      }
+      if (savedDraft) {
+        savedDraft = undefined;
+        if (database) await transact('readwrite', store => store.delete(draftId)).catch(() => {});
+      }
       collapseComposer();
       resetFeed();
-      await purgeExpired();
-      feedStatus.textContent = post.audience === 'friends' ? '此貼文已儲存在此瀏覽器，尚未同步給好友。' : '已發佈至此瀏覽器的動態時報。';
-    } catch {
+      if (kind === 'audio') await purgeExpired();
+      feedStatus.textContent = kind === 'audio' ? '錄音已儲存至這個裝置的「我的禱告」。' : '貼文已儲存到伺服器。';
+    } catch (error) {
       recovery.hidden = false;
-      feedStatus.textContent = '發佈失敗。內容已保留，可以重新發佈或儲存草稿。';
+      feedStatus.textContent = error.message + ' 內容已保留，可以重試或儲存草稿。';
     } finally {
       publishing = false;
       progress.hidden = true;
@@ -389,6 +440,10 @@ import { regions } from './modules/places.js';
       const image = document.createElement('img');
       image.src = member.avatar;
       image.alt = '';
+      image.referrerPolicy = 'no-referrer';
+      image.addEventListener('error', () => {
+        avatar.textContent = (member.nickname || '我').slice(0, 1);
+      }, { once: true });
       avatar.replaceChildren(image);
     }
   }
@@ -423,14 +478,19 @@ import { regions } from './modules/places.js';
     profileForm.elements.placeOther.required = isOther;
   }
 
+  document.addEventListener('voyage-line-avatar', event => {
+    linePicture = event.detail;
+    renderCrew();
+  });
+
   function renderCrew() {
     for (const id of ['#crew-strip', '#crew-list']) {
-      document.querySelector(id).replaceChildren(...crew.map(crewCard));
+      document.querySelector(id).replaceChildren(...crew.map(member => crewCard(member.mine ? { ...member, avatar: linePicture } : member)));
     }
     const myCard = document.querySelector('#my-card');
     const navAvatar = document.querySelector('#nav-avatar');
-    myCard.replaceChildren(...(profile ? [crewCard(profile)] : []));
-    if (profile) paintAvatar(navAvatar, profile);
+    myCard.replaceChildren(...(profile ? [crewCard({ ...profile, avatar: linePicture })] : []));
+    if (linePicture || profile) paintAvatar(navAvatar, { ...profile, avatar: linePicture });
     else navAvatar.replaceChildren(document.querySelector('#nav-avatar-default').content.cloneNode(true));
   }
 
@@ -505,14 +565,22 @@ import { regions } from './modules/places.js';
     }
   });
 
-  const loadMore = () => appendPage(displayed + pageSize);
+  const loadMore = () => {
+    if (moreButton.textContent === '重新讀取動態') {
+      moreButton.textContent = '載入更多';
+      return loadShared();
+    }
+    if (displayed < allPosts().length) appendPage(displayed + pageSize);
+    else loadShared(true);
+  };
   moreButton.addEventListener('click', loadMore);
   window.addEventListener('scroll', () => {
-    if (!pagination.hidden && !document.querySelector('#home').hidden &&
+    if (!pagination.hidden && moreButton.textContent !== '重新讀取動態' && !document.querySelector('#home').hidden &&
         pagination.getBoundingClientRect().top < window.innerHeight - 85) loadMore();
   }, { passive: true });
   window.addEventListener('hashchange', () => {
     if (document.querySelector('#home').hidden && recorder?.state === 'recording') recorder.stop();
+    if (['#prayers', '#interactions'].includes(location.hash)) loadMine();
   });
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden && database) purgeExpired();
@@ -556,7 +624,7 @@ import { regions } from './modules/places.js';
   });
   resume.addEventListener('click', () => {
     feedForm.elements['post-kind'].value = savedDraft.kind;
-    selectedAudience = savedDraft.audience === 'friends' ? 'friends' : 'public';
+    selectedAudience = ['friends', 'private'].includes(savedDraft.audience) ? 'private' : 'public';
     feedText.value = savedDraft.body;
     if (savedDraft.audio) setPreview(savedDraft.audio);
     resume.hidden = true;
@@ -570,6 +638,7 @@ import { regions } from './modules/places.js';
   feedForm.addEventListener('submit', event => {
     event.preventDefault();
     if (publishButton.disabled || audienceDialog.open) return;
+    if (feedForm.elements['post-kind'].value === 'audio') { publishPost(); return; }
     audienceDialog.returnValue = 'cancel';
     audience.value = selectedAudience;
     audienceDialog.showModal();
@@ -594,6 +663,8 @@ import { regions } from './modules/places.js';
   renderCrew();
   refreshForRoute();
   resetFeed();
+  loadShared();
+  if (['#prayers', '#interactions'].includes(location.hash)) loadMine();
   openDatabase().then(async db => {
     database = db;
     const stored = await transact('readonly', store => store.getAll());

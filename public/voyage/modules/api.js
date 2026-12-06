@@ -38,6 +38,11 @@ export async function login() {
   return false;
 }
 
+export async function lineAvatar() {
+  const liff = await line();
+  return (await liff.getProfile()).pictureUrl;
+}
+
 export async function request(path, { auth = false, body, fresh = false } = {}) {
   const headers = new Headers();
   if (auth) {

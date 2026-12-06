@@ -174,3 +174,6 @@ audio { display: block; width: 100%; max-width: 26rem; margin-top: .65rem; }
 .nav .icon-link { grid-template-rows: 2.2rem auto; gap: .15rem; }
 .shortcut-label { line-height: 1.25; }
 .member-links .icon-link { grid-template-rows: 2.8rem auto; gap: .35rem; }
+.shared-replies { margin-top: .75rem; border-top: 1px solid var(--line); padding-top: .55rem; }
+.shared-replies form { margin-top: .55rem; }
+.shared-replies .button { margin-top: .4rem; }
