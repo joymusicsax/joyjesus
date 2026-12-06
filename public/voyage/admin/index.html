@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>管理端｜揪喜樂・航海日誌</title>
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="./admin.css">
+  <script type="module" src="./admin.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="brand">
+      <svg class="link-icon marine-icon" aria-hidden="true"><use href="../assets/icons.svg#fishing-boat"></use></svg>
+      <span>揪喜樂 <small>管理端</small></span>
+    </div>
+    <a class="icon-link" href="../" aria-label="返回用戶端" title="返回用戶端">
+      <svg class="link-icon" aria-hidden="true"><use href="../assets/icons.svg#back"></use></svg>
+    </a>
+  </header>
+  <main>
+    <h1>團契管理</h1>
+    <div class="admin-access">
+      <button class="button" id="admin-login" type="button">LINE 登入</button>
+      <button class="button secondary" id="admin-demo" type="button">試看管理介面</button>
+      <p id="admin-status" role="status"></p>
+    </div>
+    <div id="admin-workspace" hidden>
+      <p class="notice" id="admin-context"></p>
+      <nav class="admin-nav" aria-label="管理模組">
+        <a href="#overview">總覽</a><a href="#series" hidden>團契系列</a><a href="#crews" hidden>小船管理</a><a href="#events" hidden>活動管理</a>
+      </nav>
+      <section id="overview" aria-labelledby="overview-title">
+        <h2 id="overview-title">工作總覽</h2>
+        <div id="admin-summary" class="admin-grid"></div>
+      </section>
+      <section id="series" aria-labelledby="series-title" hidden>
+        <div class="heading-row"><h2 id="series-title">團契系列</h2><button class="button secondary" id="new-series" type="button">新增系列</button></div>
+        <div class="stack" id="series-list"></div>
+        <form class="card" id="series-form" hidden>
+          <h3>系列設定</h3>
+          <input type="hidden" name="id">
+          <label for="series-name">系列名稱</label><input id="series-name" name="name" maxlength="60" required>
+          <label for="series-subtitle">副標</label><input id="series-subtitle" name="subtitle" maxlength="120">
+          <label for="series-time">聚會時間</label><input id="series-time" name="time" maxlength="40" placeholder="20:00–21:30">
+          <label for="series-url">線上會議連結</label><input id="series-url" name="meetingUrl" type="url">
+          <label class="module-check"><input name="current" type="checkbox"> 設為目前系列</label>
+          <fieldset id="series-weeks"><legend>聚會日期及主題</legend></fieldset>
+          <button class="button" type="submit">儲存系列</button>
+          <p id="series-status" role="status"></p>
+        </form>
+      </section>
+      <section id="crews" aria-labelledby="crews-title" hidden>
+        <h2 id="crews-title">小船管理</h2>
+        <div class="admin-grid">
+          <article class="card"><h3>船員名冊</h3><div id="managed-crews"></div></article>
+          <article class="card"><h3>待確認紀錄</h3><div id="pending-list"></div></article>
+        </div>
+        <p id="crew-admin-status" role="status"></p>
+      </section>
+      <section id="events" aria-labelledby="events-title" hidden>
+        <h2 id="events-title">活動管理</h2>
+        <div class="stack" id="managed-events"></div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

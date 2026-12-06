@@ -1,7 +1,7 @@
 // POST /api/confirm — 船長確認（或退回）船員回報的任務
 // body: { logId, action: 'confirm' | 'reject' }
 // 權限：這位船員所在的船，我是船長；或我是督導。不能確認自己的回報。
-import { notion, updatePage, P, W, id, handle, json, verifyLine, findMember, readJson, nowTW, HttpError,
+import { DB, notion, updatePage, P, W, id, handle, json, verifyLine, findMember, readJson, nowTW, HttpError,
   boatMap, boatOf, captainBoats, isSupervisor, thankMember } from '../../lib/notion.js';
 
 export const onRequestPost = handle(async ({ env, request }) => {
@@ -14,6 +14,9 @@ export const onRequestPost = handle(async ({ env, request }) => {
   if (!me) throw new HttpError(403, '沒有權限');
 
   const lg = await notion(env, 'pages/' + logId, null, 'GET');
+  if (lg.parent?.database_id?.replace(/-/g, '') !== DB.logs || lg.archived || lg.in_trash) {
+    throw new HttpError(404, '紀錄不存在');
+  }
   if (P.select(lg, '確認狀態') !== '待確認') return json({ ok: true, already: true });
   const crewId = P.rel(lg, '成員')[0];
   if (!crewId || crewId === id(me)) throw new HttpError(403, '自己的任務要請船長確認');

@@ -17,7 +17,8 @@ function paragraph(content, link) {
 
 export const onRequestPost = handle(async ({ env, request }) => {
   const user = await verifyLine(env, request);
-  if (!await findMember(env, user.userId)) throw new HttpError(403, '請先完成登船再發起活動。');
+  const member = await findMember(env, user.userId);
+  if (!member) throw new HttpError(403, '請先完成登船再發起活動。');
   const body = await readJson(request);
   const title = text(body?.title, 80), place = text(body?.place, 300), notes = text(body?.notes, 1500);
   const { date, region, mode } = body || {};
@@ -44,6 +45,7 @@ export const onRequestPost = handle(async ({ env, request }) => {
   const pg = await notion(env, 'pages', {
     parent: { database_id: DB.events },
     properties: {
+      ...(env.VOYAGE_EVENT_OWNER_PROPERTY ? { [env.VOYAGE_EVENT_OWNER_PROPERTY]: W.rel([id(member)]) } : {}),
       Name: W.title(title), Created: W.datetime(date + ':00+08:00'), Tags: W.select('團契活動'),
       '聚會形式': W.select(region === '線上' ? '線上' : region === '其他' ? '其他' : '實體'),
       '備註': W.text('【地區：' + region + '】' + date.slice(11) + '・' + place),
