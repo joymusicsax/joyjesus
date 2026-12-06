@@ -1,3 +1,4 @@
+import { renderLegacyPrayer } from './modules/member-prayer.js';
 import { giftRadar, giftScale, giftTotal } from './modules/gifts.js';
 import { replyPanel } from './modules/replies.js';
 import { login, request } from './modules/api.js';
@@ -21,6 +22,7 @@ import { regions } from './modules/places.js';
   const draftId = 'composer-draft';
   const feedStatus = document.querySelector('#feed-status');
   const feedList = document.querySelector('#feed-list');
+  const streamStatus = document.querySelector('#timeline-load-status');
   const pagination = document.querySelector('#feed-sentinel');
   const moreButton = document.querySelector('#feed-more');
   const publishButton = document.querySelector('#feed-publish');
@@ -37,6 +39,9 @@ import { regions } from './modules/places.js';
   let sharedPosts = [];
   let mySharedPosts = [];
   let sharedNext;
+  let legacyPrayers = [];
+  let legacyNext;
+  const timelineIds = new Set();
   let sharedLoading = false;
   let pendingTextOperation;
   let profile;
@@ -105,11 +110,26 @@ import { regions } from './modules/places.js';
     return article;
   }
 
+  function availableTimeline() {
+    const newestUnseen = Math.max(
+      sharedNext ? sharedPosts.at(-1)?.timestamp ?? Infinity : -Infinity,
+      legacyNext ? legacyPrayers.at(-1)?.timestamp ?? Infinity : -Infinity,
+    );
+    const entries = allPosts().concat(legacyPrayers)
+      .filter(post => post.timestamp >= newestUnseen);
+    return entries.sort((first, second) => second.timestamp - first.timestamp);
+  }
+
   function appendPage(limit) {
-    const entries = allPosts();
-    for (const post of entries.slice(displayed, limit)) feedList.append(makePost(post));
-    displayed = Math.min(limit, entries.length);
-    pagination.hidden = displayed >= entries.length && !sharedNext;
+    const pending = availableTimeline().filter(post => !timelineIds.has(post.id));
+    const entries = pending.slice(0, Math.max(0, limit - displayed));
+    if (entries.length) feedList.querySelector('[data-empty]')?.remove();
+    for (const post of entries) {
+      feedList.append(post.legacy ? renderLegacyPrayer(post.legacy, { timeline: true }) : makePost(post));
+      timelineIds.add(post.id);
+    }
+    displayed += entries.length;
+    pagination.hidden = pending.length <= entries.length && !sharedNext && !legacyNext;
   }
 
   function resetFeed(limit = pageSize) {
@@ -117,8 +137,13 @@ import { regions } from './modules/places.js';
     for (const url of urls) URL.revokeObjectURL(url);
     urls = [];
     displayed = 0;
+    timelineIds.clear();
     appendPage(limit);
-    if (!displayed) feedList.append(element('p', '目前沒有動態。'));
+    if (!displayed && !sharedNext && !legacyNext) {
+      const empty = element('p', '目前沒有動態。');
+      empty.dataset.empty = '';
+      feedList.append(empty);
+    }
     renderBoatFeed();
     const prayers = document.querySelector('#prayer-feed');
     const prayerPosts = allPosts().filter(post => post.kind !== 'light' && post.audience !== 'friends');
@@ -335,24 +360,42 @@ import { regions } from './modules/places.js';
     updateComposer();
   }
 
+  function mergePage(current, entries) {
+    const known = new Set(current.map(entry => entry.id));
+    return current.concat(entries.filter(entry => !known.has(entry.id)));
+  }
+
   async function loadShared(append = false) {
-    if (sharedLoading || (append && !sharedNext)) return;
+    if (sharedLoading || (append && !sharedNext && !legacyNext)) return;
     sharedLoading = true;
-    try {
-      const cursor = append ? '?cursor=' + encodeURIComponent(sharedNext) : '';
-      const data = await request('/api/voyage/feed' + cursor, { auth: true });
-      const known = new Set(append ? sharedPosts.map(post => post.id) : []);
-      sharedPosts = (append ? sharedPosts : []).concat(data.entries.filter(post => !known.has(post.id)).map(post => ({ ...post, shared: true })));
-      sharedNext = data.next;
-      if (append) appendPage(displayed + pageSize);
-      else resetFeed();
-    } catch (error) {
-      feedStatus.textContent = error.message;
-      moreButton.textContent = '重新讀取動態';
-      pagination.hidden = false;
-    } finally {
-      sharedLoading = false;
+    moreButton.disabled = true;
+    const target = displayed + pageSize;
+    const params = new URLSearchParams({ kind: 'pray' });
+    if (append && legacyNext) params.set('cursor', legacyNext);
+    const [feed, prayers] = await Promise.allSettled([
+      !append || sharedNext ? request('/api/voyage/feed' + (append ? '?cursor=' + encodeURIComponent(sharedNext) : ''), { auth: true }) : null,
+      !append || legacyNext ? request('/api/board?' + params, { auth: true }) : null,
+    ]);
+    if (feed.status === 'fulfilled' && feed.value) {
+      sharedPosts = mergePage(append ? sharedPosts : [], feed.value.entries.map(post => ({ ...post, shared: true })));
+      sharedNext = feed.value.next;
     }
+    if (prayers.status === 'fulfilled' && prayers.value) {
+      const entries = prayers.value.posts.flatMap(post => {
+        const timestamp = Date.parse(post.time);
+        return Number.isFinite(timestamp) ? [{ id: 'legacy-prayer:' + post.id, timestamp, legacy: post }] : [];
+      });
+      legacyPrayers = mergePage(append ? legacyPrayers : [], entries);
+      legacyNext = prayers.value.next;
+    }
+    if (append) appendPage(target);
+    else resetFeed();
+    const failures = [feed.status === 'rejected' && '動態貼文', prayers.status === 'rejected' && '舊版代禱'].filter(Boolean);
+    streamStatus.textContent = failures.length ? '無法載入' + failures.join('與') + '，可重新讀取。' : '';
+    moreButton.textContent = failures.length ? '重新讀取動態' : '載入更多';
+    if (failures.length) pagination.hidden = false;
+    moreButton.disabled = false;
+    sharedLoading = false;
   }
 
   async function loadMine() {
@@ -574,7 +617,7 @@ import { regions } from './modules/places.js';
       moreButton.textContent = '載入更多';
       return loadShared();
     }
-    if (displayed < allPosts().length) appendPage(displayed + pageSize);
+    if (availableTimeline().some(post => !timelineIds.has(post.id))) appendPage(displayed + pageSize);
     else loadShared(true);
   };
   moreButton.addEventListener('click', loadMore);

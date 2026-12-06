@@ -11,8 +11,9 @@ let nextCursor;
 let loaded = false;
 let loading = false;
 
-function renderPost(post) {
-  const card = node('article', '', 'member-prayer-post');
+export function renderLegacyPrayer(post, { timeline = false } = {}) {
+  const card = node('article', '', timeline ? 'card' : 'member-prayer-post');
+  if (timeline) card.append(node('p', '🙏 請求代禱', 'eyebrow'));
   card.append(node('h3', post.name));
   const time = new Date(post.time);
   if (post.time && Number.isFinite(+time)) {
@@ -116,7 +117,7 @@ async function loadPosts({ older = false, signIn = false } = {}) {
     for (const post of posts) {
       if (shown.has(post.id)) continue;
       shown.add(post.id);
-      list.append(renderPost(post));
+      list.append(renderLegacyPrayer(post));
     }
     loaded = true;
     nextCursor = next;
