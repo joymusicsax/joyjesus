@@ -6,6 +6,7 @@ import { renderLegacyPrayer } from './modules/member-prayer.js';
 import { giftRadar, giftScale, giftTotal } from './modules/gifts.js';
 import { discussionActions, discussionLabels, gatheringTopicLabel, replyPanel } from './modules/replies.js';
 import { login, request } from './modules/api.js';
+import { createVoicePlayer } from './modules/voice-player.js';
 import { regions } from './modules/places.js';
 
 (() => {
@@ -38,7 +39,6 @@ import { regions } from './modules/places.js';
   const audioPreview = document.querySelector('#record-preview');
   const profileForm = document.querySelector('#profile-form');
   const dateFormat = new Intl.DateTimeFormat('zh-TW', { dateStyle: 'medium', timeStyle: 'short' });
-  const lifetime = 72 * 60 * 60 * 1000;
   const pageSize = 10;
   const kinds = { light: '📝 亮光分享', audio: '✝️ 禱告錄音', prayer: '🙏 請求代禱', reflection: '團契主題分享' };
   let crew = [];
@@ -120,28 +120,11 @@ import { regions } from './modules/places.js';
   }
 
   function sharedAudio(post, article) {
-    const player = document.createElement('audio');
-    player.controls = true;
-    player.hidden = true;
-    const button = element('button', '播放禱告錄音', 'button secondary');
-    button.type = 'button';
-    const status = element('p', '可聆聽至 ' + dateFormat.format(post.expiresAt), 'post-date');
-    button.addEventListener('click', async () => {
-      button.disabled = true;
-      try {
-        const blob = await request('/api/voyage/audio?id=' + encodeURIComponent(post.id), { auth: true, blob: true });
-        if (!article.isConnected || post.expiresAt <= Date.now()) return;
-        player.src = URL.createObjectURL(blob);
-        urls.push(player.src);
-        player.hidden = false;
-        button.hidden = true;
-        player.play().catch(() => {});
-      } catch (error) {
-        status.textContent = error.message;
-        button.disabled = false;
-      }
-    });
-    article.append(button, player, status);
+    article.append(createVoicePlayer({
+      label: post.author + '的禱告錄音',
+      load: () => request('/api/voyage/audio?id=' + encodeURIComponent(post.id), { auth: true, blob: true }),
+      register: url => urls.push(url),
+    }));
   }
 
   function makePost(post) {
@@ -155,13 +138,11 @@ import { regions } from './modules/places.js';
     if (!post.shared && post.kind === 'audio') article.append(element('p', '此裝置的錄音', 'post-date'));
     if (post.shared && post.kind === 'audio') sharedAudio(post, article);
     if (post.audio) {
-      const player = document.createElement('audio');
-      player.controls = true;
-      player.preload = 'none';
-      player.setAttribute('aria-label', post.author + '的禱告錄音');
-      player.src = URL.createObjectURL(post.audio);
-      urls.push(player.src);
-      article.append(player, element('p', '可聆聽至 ' + dateFormat.format(post.timestamp + lifetime), 'post-date'));
+      article.append(createVoicePlayer({
+        label: post.author + '的禱告錄音',
+        load: async () => post.audio,
+        register: url => urls.push(url),
+      }));
     }
     const thread = post.threadKind || 'feed';
     article.append(thread === 'reflection' ? discussionActions(post) :
@@ -284,6 +265,7 @@ import { regions } from './modules/places.js';
     resetFeed(Math.max(displayed, pageSize));
   });
 
+  // 新的禱告錄音沒有期限，由作者自己刪除。只處理舊版已帶到期時間的伺服器錄音。
   async function purgeExpired() {
     clearTimeout(expiryTimer);
     const now = Date.now();
@@ -296,27 +278,7 @@ import { regions } from './modules/places.js';
       resetFeed(Math.max(displayed, pageSize));
       if (location.hash === '#post') loadSinglePost();
     }
-    const expired = posts.filter(post => post.kind === 'audio' && post.timestamp + lifetime <= now);
-    if (expired.length) {
-      const expiredIds = new Set(expired.map(post => post.id));
-      posts = posts.filter(post => !expiredIds.has(post.id));
-      resetFeed(Math.max(displayed, pageSize));
-      for (const id of expiredIds) {
-        try {
-          await transact('readwrite', store => store.delete(id));
-        } catch {
-          feedStatus.textContent = '已隱藏到期錄音，瀏覽器未能清除其本機資料。';
-        }
-      }
-    }
-    if (savedDraft?.audio && savedDraft.timestamp + lifetime <= Date.now()) {
-      savedDraft = { ...savedDraft, audio: undefined };
-      if (!savedDraft.body.trim()) savedDraft = undefined;
-      resume.hidden = !savedDraft;
-      await transact('readwrite', store => savedDraft ? store.put(savedDraft) : store.delete(draftId)).catch(() => {});
-    }
-    const next = Math.min(savedDraft?.audio ? savedDraft.timestamp + lifetime : Infinity, ...posts.filter(post => post.kind === 'audio').map(post => post.timestamp + lifetime),
-      ...sharedPosts.concat(mySharedPosts).filter(post => post.expiresAt).map(post => post.expiresAt));
+    const next = Math.min(Infinity, ...sharedPosts.concat(mySharedPosts).filter(post => post.expiresAt).map(post => post.expiresAt));
     if (Number.isFinite(next)) expiryTimer = setTimeout(purgeExpired, Math.max(0, next - Date.now()));
   }
 
@@ -640,7 +602,7 @@ import { regions } from './modules/places.js';
       collapseComposer();
       resetFeed();
       if (kind === 'audio') await purgeExpired();
-      feedStatus.textContent = kind === 'audio' ? '禱告錄音已發布，團契成員可在 72 小時內聆聽。' : '貼文已儲存到伺服器。';
+      feedStatus.textContent = kind === 'audio' ? '禱告錄音已發布，團契成員現在可以聆聽。你可以隨時自己刪除。' : '貼文已儲存到伺服器。';
     } catch (error) {
       recovery.hidden = false;
       if (database) await saveComposeDraft({ keepEditor: true });
@@ -945,7 +907,7 @@ import { regions } from './modules/places.js';
     if (publishButton.disabled || audienceDialog.open) return;
     if (feedForm.elements['post-kind'].value === 'audio') {
       pauseRecording();
-      if (!confirm('公開這段禱告錄音給團契成員聆聽 72 小時？')) return;
+      if (!confirm('公開這段禱告錄音給團契成員聆聽？錄音會保留到你自己刪除為止。')) return;
       finishRecording().then(publishPost);
       return;
     }

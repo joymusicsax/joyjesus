@@ -40,13 +40,13 @@
 | 新版貼文、留言、愛心 | Notion「團契內容」的 `Name` 前綴 `voyage:post:`、`voyage:reply:`、`voyage:heart:`。`備註` 保存 JSON。共用後端 `lib/voyage-community.js`；前端 `community.js`、`modules/replies.js`、`post-actions.js`、`post-management.js`。 |
 | 舊代禱 | 沿用 Notion「團契留言板」與回覆資料庫，入口 `/api/board`、`/api/board/replies`。舊資料的匿名及作者紀錄維持原樣。 |
 | Google Sheets | 有設定才啟用。公開文字貼文同步到「公開動態」，編輯更新內容，刪除清除相應列的值。同步為背景作業，Notion 為主要資料。`lib/voyage-sheets.js`。 |
-| 禱告錄音 | 新錄音二進位檔使用 Cloudflare Workers KV `VOYAGE_AUDIO`。Notion 保存作者、說明與到期等貼文資料。草稿與舊錄音留在原瀏覽器 IndexedDB。 |
+| 禱告錄音 | 新錄音二進位檔使用 Cloudflare Workers KV `VOYAGE_AUDIO`。Notion 保存作者與貼文資料。新錄音沒有到期時間，作者刪除貼文時會同時刪除 KV 音檔。草稿與舊錄音留在原瀏覽器 IndexedDB。 |
 
 Cloudflare Pages 的設定名稱包含 `NOTION_TOKEN`、`LINE_CHANNEL_ID`、`VOYAGE_LIFF_ID`（依現有正式配置）。選用項為 `VOYAGE_EVENT_OWNER_PROPERTY`、`VOYAGE_SHEETS_ID`、`VOYAGE_SHEETS_SERVICE_ACCOUNT`。活動發起人欄必須是 Notion「團契內容」關聯到「成員名冊」的屬性。憑證值留在服務設定中。
 
 ## 4. 接手後優先驗證
 
-1. **啟用公開錄音。** 程式已部署，交接時未能在 Cloudflare 帳號設定正式綁定。請在 Cloudflare 建立 Workers KV namespace，於 Pages 專案 `joyjesus-web` 的正式環境綁定為 `VOYAGE_AUDIO` 並重新部署。未綁定時，上傳會回傳 503，內容可留存草稿。每個錄音上限 8 MB。上傳設定 72 小時 KV 到期，API 也依到期時間拒絕播放。Notion 的貼文中繼資料可保留，逾期錄音會從動態隱藏。請用兩個團契帳號驗證發佈、遠端播放、刪除與過期後無法再取音檔。既有的本機錄音不會自動上傳。
+1. **啟用公開錄音。** 程式已部署，交接時未能在 Cloudflare 帳號設定正式綁定。請在 Cloudflare 建立 Workers KV namespace，於 Pages 專案 `joyjesus-web` 的正式環境綁定為 `VOYAGE_AUDIO` 並重新部署。未綁定時，上傳會回傳 503，內容可留存草稿。每個錄音上限 8 MB。新錄音沒有到期時間（舊版曾帶 72 小時到期時間的錄音仍照原到期時間隱藏）。請用兩個團契帳號驗證發佈、遠端播放，以及作者刪除後無法再取音檔。既有的本機錄音不會自動上傳。
 2. **驗證正式 LINE 分享。** 曾有使用者從 LINE 內開啟仍看到「目前無法開啟 LINE 卡片分享」。模擬 LIFF 已驗證 Flex payload、預覽與跳轉，正式頻道的 Share Target Picker 尚未確認。先確認正式 LIFF ID 對應的 LINE Developers 頻道已啟用 Share Target Picker，再於 iOS 或 Android 測試好友與群組收件。保留複製連結作為備用。
 3. **驗證正式 Notion 與權限。** 用成員帳號確認系列、週次留言與報名確實寫入。用兩個帳號驗證不能修改彼此貼文，並測督導、船長、一般成員與活動發起人的入口和資料範圍。若正式環境啟用了 Sheets，確認編輯及刪除同步。已通過模擬資料測試，未用正式帳號寫入這些測試紀錄。
 4. **部署驗收。** 基準版本的正式 JS 已與 GitHub 樹比對，未登入的錄音及貼文管理 API 已確認回傳 HTTP 401。前端可用 `python3 -m http.server 8000 --directory public` 搭配模擬 LIFF／API 測試。正式登入及 Notion 讀寫需 Pages Functions。

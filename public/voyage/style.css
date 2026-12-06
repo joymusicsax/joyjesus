@@ -230,3 +230,22 @@ a.gathering-card.bulletin-event { grid-template-columns: 4.25rem minmax(0, 1fr) 
 .record-toggle .rec-time { font-variant-numeric: tabular-nums; }
 @keyframes rec-blink { 50% { opacity: .15; } }
 @media (prefers-reduced-motion: reduce) { .record-toggle.is-recording .rec-dot { animation: none; } }
+
+/* 禱告錄音播放器 */
+.voice-player { display: flex; align-items: center; gap: .75rem; margin-top: .75rem; padding: .45rem .9rem .45rem .5rem; border: 1px solid var(--line); border-radius: 999px; background: #f4f8f5; }
+.voice-toggle { all: unset; box-sizing: border-box; flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--sea); color: #fff; cursor: pointer; }
+.voice-toggle svg { width: 22px; height: 22px; }
+.voice-toggle:focus-visible { outline: 3px solid #1a7974; outline-offset: 3px; }
+.voice-toggle:disabled { opacity: .6; cursor: default; }
+.voice-player .voice-seek { --progress: 0%; display: block; flex: 1 1 auto; min-width: 0; width: auto; height: 28px; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; cursor: pointer; -webkit-appearance: none; appearance: none; }
+.voice-seek:disabled { cursor: default; }
+.voice-seek::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: linear-gradient(to right, var(--sea) var(--progress), #cfdad4 var(--progress)); }
+.voice-seek::-moz-range-track { height: 6px; border-radius: 3px; background: #cfdad4; }
+.voice-seek::-moz-range-progress { height: 6px; border-radius: 3px; background: var(--sea); }
+.voice-seek::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; margin-top: -6px; border-radius: 50%; border: 2px solid #fff; background: var(--sea); box-shadow: 0 0 0 1px var(--sea); }
+.voice-seek::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; border: 2px solid #fff; background: var(--sea); box-shadow: 0 0 0 1px var(--sea); }
+.voice-seek:disabled::-webkit-slider-thumb { background: #9fb1aa; box-shadow: 0 0 0 1px #9fb1aa; }
+.voice-seek:focus-visible { outline: 3px solid #1a7974; outline-offset: 2px; border-radius: 4px; }
+.voice-time { flex: none; font-variant-numeric: tabular-nums; font-size: .86rem; color: var(--muted); white-space: nowrap; }
+.voice-message { margin-top: .35rem; }
+@media (max-width: 380px) { .voice-player { gap: .5rem; padding-right: .6rem; } .voice-time { font-size: .78rem; } }
