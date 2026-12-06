@@ -15,7 +15,7 @@ export const onRequestPost = handle(async ({ env, request }) => {
   const nickname = String(nick || '').trim().slice(0, 20) || user.name;
   if (!BOATS.includes(boat)) throw new HttpError(400, '請選擇一艘小船');
   const loc = parsePlace(place, placeOther);
-  const scope = SCOPES.includes(introScope) ? introScope : '只給船長';
+  const scope = SCOPES.includes(introScope) ? introScope : '全團契';
   const introText = String(intro || '').trim().slice(0, 500);
 
   const exists = await findMember(env, user.userId);

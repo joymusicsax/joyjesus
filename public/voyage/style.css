@@ -51,7 +51,8 @@ button, summary { cursor: pointer; }
 .xp-guide { margin-top: .8rem; }
 .xp-guide h2 { margin-block: .2rem .5rem; }
 .xp-guide ul { padding-left: 1.2rem; }
-.crew-rank { font-weight: 700; color: var(--sea); }
+.crew-heading { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .4rem; }
+.crew-tag { display: inline-block; padding: .05rem .5rem; border-radius: 999px; background: #e2eeea; color: var(--sea); font-size: .8rem; line-height: 1.5; }
 .crew-xp { font-variant-numeric: tabular-nums; }
 .post-options { display: flex; flex-wrap: wrap; gap: .35rem .65rem; border: 0; padding: 0; margin: .75rem 0; }
 .post-options legend { font-size: .9rem; color: var(--muted); }
@@ -288,3 +289,7 @@ a.gathering-card.bulletin-event { grid-template-columns: 4.25rem minmax(0, 1fr) 
 .mail-item > summary .mail-head { flex: 1 1 12rem; }
 #notice-settings { padding: 1rem 1.15rem; }
 #notice-settings legend { padding: 0 .35rem; font-weight: 700; }
+.profile-prompt { max-width: min(26rem, 92vw); }
+.profile-prompt-form label { display: grid; gap: .2rem; margin-top: .6rem; }
+.profile-prompt-form .field-hint { color: var(--muted); }
+.task-xp { color: var(--sea); font-weight: 700; white-space: nowrap; }

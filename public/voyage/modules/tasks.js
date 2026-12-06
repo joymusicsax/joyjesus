@@ -13,9 +13,11 @@ const checkRoutes = {
 };
 let official;
 
-function taskRow(name, state, route) {
+function taskRow(name, state, route, xp) {
   const row = node('li', '', 'task-row');
-  row.append(node('span', name), node('span', state, state === '已完成' ? 'task-done' : 'post-date'));
+  const label = node('span', name);
+  if (xp > 0) label.append(' ', node('small', '+' + xp + ' xp', 'task-xp'));
+  row.append(label, node('span', state, state === '已完成' ? 'task-done' : 'post-date'));
   if (route) {
     const link = iconLink('前往操作：' + name, 'forward');
     link.href = route;
@@ -84,7 +86,7 @@ function render() {
         if (complete) done++;
       }
       const state = complete ? '已完成' : task.locked ? '待解鎖' : task.pending ? '待確認' : '未完成';
-      const row = taskRow(name, state, complete || task.locked || task.pending ? undefined : route);
+      const row = taskRow(name, state, complete || task.locked || task.pending ? undefined : route, task.xp);
       if (official && !complete && !task.locked && !task.pending && task.check === '文字送出') writtenTask(task, row);
       rows.append(row);
     }

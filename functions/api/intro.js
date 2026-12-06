@@ -1,4 +1,4 @@
-import { emptyGifts, giftScores, giftTotal } from '../../lib/voyage-gifts.js';
+import { emptyGifts, xpBoard } from '../../lib/voyage-gifts.js';
 // 自我介紹
 // GET  /api/intro — 船員介紹列表
 // POST /api/intro — 更新自己的自我介紹  body: { place, placeOther?, intro, scope }
@@ -13,6 +13,12 @@ import { DB, queryAll, updatePage, P, W, id, handle, json, verifyLine, findMembe
 
 const SCOPES = ['只給船長', '同船', '全團契'];
 
+function scoreFields(scores, memberId) {
+  if (!scores) return { gifts: null };
+  const score = scores.get(memberId) || { gifts: emptyGifts(), xp: 0, recent: 0 };
+  return { gifts: score.gifts, xp: score.xp, recent: score.recent };
+}
+
 export const onRequestGet = handle(async ({ env, request }) => {
   const user = await verifyLine(env, request);
   const me = await findMember(env, user.userId);
@@ -24,13 +30,11 @@ export const onRequestGet = handle(async ({ env, request }) => {
   const sup = isSupervisor(me);
 
   const withGifts = new URL(request.url).searchParams.get('gifts') === '1';
-  const [rows, scores] = await Promise.all([
-    queryAll(env, DB.members, { sorts: [{ property: '加入日期', direction: 'descending' }] }),
-    withGifts ? giftScores(env).catch(error => {
-      console.error('Voyage scores:', error.message);
-      return null;
-    }) : null,
-  ]);
+  const rows = await queryAll(env, DB.members, { sorts: [{ property: '加入日期', direction: 'descending' }] });
+  const scores = withGifts ? await xpBoard(env, rows).catch(error => {
+    console.error('Voyage scores:', error.message);
+    return null;
+  }) : null;
   const list = rows
     .filter((r) => P.select(r, '狀態') !== '暫時停泊')
     .map((r) => {
@@ -50,25 +54,28 @@ export const onRequestGet = handle(async ({ env, request }) => {
         scope: canSee ? scope : '',
         boat: canSee && b && bm.byId[b] ? P.title(bm.byId[b], '船名') : '',
         mine,
-        ...(withGifts ? { gifts: scores ? scores.get(id(r)) || emptyGifts() : null } : {}),
+        interests: canSee ? P.text(r, '興趣') : '',
+        lately: canSee ? P.text(r, '最近在幹嘛') : '',
+        ...(withGifts ? scoreFields(scores, id(r)) : {}),
       };
     });
-  // 有算出經驗值時依 xp 由高到低排行（同分同名次，原本的加入日期順序為次序）；算不出來時自己排最前面。
-  if (withGifts && scores) {
-    list.forEach(entry => { entry.xp = giftTotal(entry.gifts); });
-    list.sort((a, b) => b.xp - a.xp);
-    list.forEach((entry, index) => { entry.rank = index > 0 && entry.xp === list[index - 1].xp ? list[index - 1].rank : index + 1; });
-  } else {
-    list.sort((a, b) => (b.mine - a.mine));
-  }
+  // 有算出經驗值時，依近 90 天的 xp 由高到低排序（同分再比累計 xp、再維持原本的加入日期順序）。名次不顯示。
+  if (withGifts && scores) list.sort((a, b) => (b.recent - a.recent) || (b.xp - a.xp));
+  else list.sort((a, b) => (b.mine - a.mine));
+  list.forEach(entry => { delete entry.recent; });
   return json({ intros: list });
 });
+
+const oneLine = (value, limit) => {
+  const text = String(value || '').replace(/\s+/g, ' ').trim().slice(0, limit);
+  return text ? W.text(text) : { rich_text: [] };
+};
 
 export const onRequestPost = handle(async ({ env, request }) => {
   const user = await verifyLine(env, request);
   const me = await findMember(env, user.userId);
   if (!me) throw new HttpError(403, '請先登上一艘小船');
-  const { intro, scope, place, placeOther, nick, email } = await readJson(request);
+  const { intro, scope, place, placeOther, nick, email, interests, lately } = await readJson(request);
   const nickname = String(nick || '').trim().slice(0, 20) || P.title(me, '暱稱');
   const loc = parsePlace(place, placeOther);
   if (!SCOPES.includes(scope)) throw new HttpError(400, '請選擇誰看得到');
@@ -80,6 +87,8 @@ export const onRequestPost = handle(async ({ env, request }) => {
     '地區': W.select(loc.area),
     '自我介紹': text ? W.text(text) : { rich_text: [] },
     '介紹公開範圍': W.select(scope),
+    '興趣': oneLine(interests, 100),
+    '最近在幹嘛': oneLine(lately, 200),
   });
   const done = await completeIntroQuest(env, id(me), nickname);
   return json({ ok: true, questDone: done });

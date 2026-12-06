@@ -5,3 +5,5 @@ import './tasks.js';
 import './member-prayer.js';
 import './member-admin.js';
 import './inbox.js';
+import './guide.js';
+import './profile-prompt.js';

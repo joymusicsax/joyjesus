@@ -1,4 +1,5 @@
 // GET /api/me — 登入者自己的航海日誌資料（需要 LINE 登入）
+import { taskXp } from '../../lib/voyage-gifts.js';
 import { DB, notion, queryAll, P, id, handle, json, verifyLine, findMember,
   boatMap, boatOf, captainBoats, isSupervisor, logConfirmed, ENTRY_GROUP_URL, ENTRY_GROUP_MSG,
   currentSeries, seriesAttendance, todayTW, questLocked } from '../../lib/notion.js';
@@ -71,6 +72,7 @@ export const onRequestGet = handle(async ({ env, request }) => {
       prompt: P.text(q, '送出內容'),
       thanks: P.text(q, '感謝回饋'),
       locked: questLocked(m, q),
+      xp: taskXp(q),
     }));
 
   // 徽章：所有設了徽章的任務（不分圈層），已確認完成就點亮

@@ -50,7 +50,7 @@
 
       <aside class="card bulletin xp-notice" aria-labelledby="xp-notice-title">
         <h2 id="xp-notice-title">🪧 xp養成說明書</h2>
-        <p>xp 不是比賽，是我們看見彼此的方式：有人默默為你禱告、有人在你分享後留下一句話，這些沒有人鼓掌的愛，值得被看見。</p>
+        <p id="xp-notice-text">xp 指的是團契經驗值，如果你希望跟著我們一起陪伴新來的朋友，歡迎大家常常上來累積經驗值，讓新朋友能找到你唷。</p>
         <a class="button secondary" href="#xp-guide">閱讀完整說明書</a>
       </aside>
 
@@ -105,30 +105,25 @@
     <section id="xp-guide" aria-labelledby="xp-guide-title" hidden>
       <a href="#home" class="icon-link" aria-label="返回首頁" title="返回首頁"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#back"></use></svg></a>
       <h1 id="xp-guide-title">🪧 xp養成說明書</h1>
-      <article class="card xp-guide">
-        <h2>為什麼有 xp？</h2>
-        <p>xp 不是比賽，是我們看見彼此的方式。在這個團契裡，有人默默為你禱告、有人在你分享之後留下一句話、有人陪你聊到很晚。這些事沒有人鼓掌，卻是團契真正的樣子。</p>
-        <p>我們設計 xp，是想把這些原本看不見的愛「看見」：讓你知道自己曾被誰陪伴，也讓你發現，原來你已經在陪伴別人。排行只是讓大家彼此認識的一扇小窗，不是要你跟誰比較。xp 多，不代表比較屬靈；xp 少，也不代表付出比較少。</p>
-      </article>
-      <article class="card xp-guide">
-        <h2>怎麼累積？</h2>
+      <article class="card xp-guide" id="xp-guide-body">
+        <p>xp 指的是團契經驗值，如果你希望跟著我們一起陪伴新來的朋友，歡迎大家常常上來累積經驗值，讓新朋友能找到你唷。</p>
+        <h2>怎麼累積 xp</h2>
         <ul>
-          <li><strong>代禱者 +10 xp</strong>：回應別人公開的「請求代禱」。</li>
-          <li><strong>關懷者 +10 xp</strong>：回應別人公開的亮光分享，或在聚會討論留下回應。</li>
-          <li><strong>教導者 +10 xp</strong>：在聚會討論中選「讀經提問」，認真發問或回答。</li>
-          <li><strong>動員者、服務者</strong>：之後會加入，現在還不會計分。</li>
+          <li>回應別人公開的請求代禱：+10 xp（代禱者）</li>
+          <li>回應別人的亮光分享或聚會討論：+10 xp（關懷者）；選「讀經提問」則是 +10 xp（教導者）</li>
+          <li>同一串討論只算第一次回應，每天最多算 2 串</li>
+          <li>完成任務：每個任務 5 到 60 xp，經確認後入帳</li>
+          <li>填寫「興趣」「最近在幹嘛」：各 +5 xp（一次）</li>
         </ul>
-        <p>每一串討論，只有你的第一次回應計分。每天最多計 2 串，也就是一天最多 20 xp，所以不必急著一次留很多。</p>
-        <h2>不計分的事</h2>
-        <ul>
-          <li>回覆自己的貼文、草稿、被刪除的內容。</li>
-          <li>發文、按愛心、報名聚會（這些很重要，但不是 xp 想量的）。</li>
-        </ul>
+        <h2>怎麼開始</h2>
+        <ol>
+          <li>先填基本資料：<a href="#member">前往會員中心</a></li>
+          <li>挑一個小任務：<a href="#gifts">看任務列表</a></li>
+          <li>回應一則代禱或亮光：<a href="#home">回到首頁</a></li>
+          <li>舉手參加一次聚會：<a href="#gatherings">聚會消息</a></li>
+        </ol>
       </article>
-      <article class="card xp-guide">
-        <h2>怎麼看排行？</h2>
-        <p>「船員名冊」依 xp 由高到低排列，同分的人名次相同。點開名片可以看到你的五種恩賜雷達圖：代禱者、關懷者、動員者、服務者、教導者。雷達圖比總分更能看出你的特色。</p>
-      </article>
+      <p id="xp-guide-status" role="status"></p>
     </section>
 
     <section id="topic" aria-labelledby="topic-title" hidden>
@@ -180,7 +175,9 @@
               <label for="profile-name">暱稱</label><input id="profile-name" name="nick" maxlength="20" required>
               <label for="profile-city">居住地區</label><select id="profile-city" name="place" required></select>
               <div id="profile-other" hidden><label for="profile-place-other">國家或城市</label><input id="profile-place-other" name="placeOther" maxlength="30"></div>
-              <label for="profile-scope">介紹公開範圍</label><select id="profile-scope" name="scope"><option>只給船長</option><option>同船</option><option>全團契</option></select>
+              <label for="profile-scope">介紹公開範圍</label><select id="profile-scope" name="scope"><option>全團契</option><option>同船</option><option>只給船長</option></select>
+              <label for="profile-interests">興趣（非必填，填寫加 5 xp）</label><input id="profile-interests" name="interests" maxlength="100">
+              <label for="profile-lately">最近在幹嘛（非必填，填寫加 5 xp）</label><input id="profile-lately" name="lately" maxlength="200">
               <label for="profile-intro">自我介紹</label><textarea id="profile-intro" name="intro" rows="3" maxlength="500"></textarea>
               <button class="button" type="submit">儲存資料</button>
               <p role="status" id="profile-status"></p>

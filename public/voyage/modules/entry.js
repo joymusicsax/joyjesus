@@ -7,7 +7,7 @@ const status = document.querySelector('#line-gate-status');
 let renew = false;
 
 async function openVoyage() {
-  const { registered, picture } = await request('/api/voyage/session', { auth: true });
+  const { registered, picture, profile } = await request('/api/voyage/session', { auth: true });
   if (typeof registered !== 'boolean') throw new Error('目前無法確認 LINE 身分。');
   if (!registered) {
     const url = new URL(location.href);
@@ -26,6 +26,7 @@ async function openVoyage() {
   await import('../app.js');
   await import('../community.js');
   await import('./index.js');
+  document.dispatchEvent(new CustomEvent('voyage-session', { detail: { registered, profile } }));
   const showAvatar = avatar => {
     if (typeof avatar === 'string' && /^https:\/\//.test(avatar)) {
       document.dispatchEvent(new CustomEvent('voyage-line-avatar', { detail: avatar }));

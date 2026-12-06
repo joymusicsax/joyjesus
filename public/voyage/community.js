@@ -524,7 +524,7 @@ import { regions } from './modules/places.js';
     dialog.append(title);
     const details = element('dl', '');
     for (const [label, value] of [
-      ['居住地區', member.city], ['所屬小船', member.boat], ['自我介紹', member.intro || (member.hidden ? '依本人隱私設定隱藏' : '')], ['經驗值', member.gifts ? xpText(member) : '暫時無法載入'], ...(member.rank ? [['排行', '第 ' + member.rank + ' 名']] : []),
+      ['居住地區', member.city], ['所屬小船', member.boat], ['自我介紹', member.intro || (member.hidden ? '依本人隱私設定隱藏' : '')], ['經驗值', member.gifts ? xpText(member) : '暫時無法載入'], ['興趣', member.interests], ['最近在幹嘛', member.lately],
     ]) {
       details.append(element('dt', label), element('dd', value || '尚未填寫'));
     }
@@ -569,7 +569,7 @@ import { regions } from './modules/places.js';
     }
   }
 
-  const xpText = member => giftTotal(member.gifts) + ' xp';
+  const xpText = member => (Number.isFinite(member.xp) ? member.xp : giftTotal(member.gifts)) + ' xp';
 
   function crewCard(member) {
     const card = element('button', '', 'crew-row');
@@ -580,10 +580,14 @@ import { regions } from './modules/places.js';
     const left = element('span', '', 'crew-left');
     left.append(avatar);
     left.append(element('span', member.gifts ? xpText(member) : '— xp', 'crew-meta crew-xp'));
-    if (member.rank) left.prepend(element('span', '#' + member.rank, 'crew-rank'));
+
     const info = element('span', '', 'crew-info');
-    info.append(element('strong', member.nickname || '我的名片'));
-    info.append(element('span', [member.city, member.boat].filter(Boolean).join('・'), 'crew-meta'));
+    const heading = element('span', '', 'crew-heading');
+    heading.append(element('strong', member.nickname || '我的名片'));
+    for (const tag of [member.city, member.boat].filter(Boolean)) heading.append(element('span', tag, 'crew-tag'));
+    info.append(heading);
+    if (member.interests) info.append(element('span', '興趣：' + member.interests, 'crew-description'));
+    if (member.lately) info.append(element('span', '最近：' + member.lately, 'crew-description'));
     if (member.intro) info.append(element('span', member.intro, 'crew-description'));
     card.append(left, info);
     card.addEventListener('click', () => openProfile(member, card));
@@ -629,14 +633,17 @@ import { regions } from './modules/places.js';
         ]);
         crew = intros.map(entry => ({
           id: entry.id, publicDetails: entry.scope === '全團契', nickname: entry.name, city: entry.region, intro: entry.intro, boat: entry.boat,
-          hidden: entry.hidden, scope: entry.scope, mine: entry.mine, gifts: entry.gifts, rank: entry.rank,
+          hidden: entry.hidden, scope: entry.scope, mine: entry.mine, gifts: entry.gifts, xp: entry.xp,
+          interests: entry.interests, lately: entry.lately,
         }));
         profile = crew.find(member => member.mine);
         assignedBoat = data.boat?.name || undefined;
         if (profile) {
           profileForm.elements.nick.value = profile.nickname;
           profileForm.elements.intro.value = profile.intro;
-          profileForm.elements.scope.value = profile.scope || '只給船長';
+          profileForm.elements.interests.value = profile.interests || '';
+          profileForm.elements.lately.value = profile.lately || '';
+          profileForm.elements.scope.value = profile.scope || '全團契';
           profilePlace.value = regions.includes(profile.city) ? profile.city : (profile.city ? '其他' : '');
           profileForm.elements.placeOther.value = profilePlace.value === '其他' ? profile.city : '';
           updatePlace();
@@ -700,6 +707,7 @@ import { regions } from './modules/places.js';
       const body = Object.fromEntries(new FormData(profileForm));
       await request('/api/intro', { auth: true, body });
       message.textContent = '已更新共用名冊。';
+      document.dispatchEvent(new Event('voyage-profile-saved'));
       document.dispatchEvent(new Event('voyage-official-task-updated'));
       await loadDirectory();
     } catch (error) {
