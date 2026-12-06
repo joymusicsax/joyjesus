@@ -249,3 +249,12 @@ a.gathering-card.bulletin-event { grid-template-columns: 4.25rem minmax(0, 1fr) 
 .voice-time { flex: none; font-variant-numeric: tabular-nums; font-size: .86rem; color: var(--muted); white-space: nowrap; }
 .voice-message { margin-top: .35rem; }
 @media (max-width: 380px) { .voice-player { gap: .5rem; padding-right: .6rem; } .voice-time { font-size: .78rem; } }
+
+/* 請求代禱的回覆：文字／錄音、誰看得到 */
+.reply-options { display: flex; flex-direction: column; align-items: flex-start; gap: 0; margin: .6rem 0 0; padding: 0; border: 0; min-width: 0; }
+.reply-options legend { padding: 0; margin-bottom: .1rem; color: var(--muted); font-size: .86rem; font-weight: 400; }
+.reply-options .reply-choices { display: flex; flex-wrap: wrap; gap: 0 1.25rem; }
+.reply-choice { display: inline-flex; align-items: center; gap: .4rem; min-height: 44px; font-weight: 500; }
+.reply-choice input { display: inline-block; width: 1.1rem; height: 1.1rem; margin: 0; padding: 0; accent-color: var(--sea); }
+.reply-audio { display: grid; gap: .5rem; margin-top: .6rem; justify-items: start; }
+.reply-audio .voice-player { width: 100%; }

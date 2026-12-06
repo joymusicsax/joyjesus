@@ -1,7 +1,7 @@
 import { request } from './api.js';
 import { node } from './state.js';
 
-export function ownPostControls(entry, kind, changed, { localDelete } = {}) {
+export function ownPostControls(entry, kind, changed, { localDelete, removeOnly = false } = {}) {
   const controls = node('div', '', 'actions');
   const run = (remove, trigger) => {
     const dialog = node('dialog', '', 'crew-dialog');
@@ -53,7 +53,7 @@ export function ownPostControls(entry, kind, changed, { localDelete } = {}) {
     dialog.showModal();
   };
   for (const [label, remove] of [['編輯', false], ['刪除', true]]) {
-    if (localDelete && !remove) continue;
+    if ((localDelete || removeOnly) && !remove) continue;
     const button = node('button', label, 'button secondary');
     button.type = 'button';
     button.addEventListener('click', () => run(remove, button));

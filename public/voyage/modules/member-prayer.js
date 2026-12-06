@@ -1,6 +1,7 @@
 import { login, request } from './api.js';
 import { node } from './state.js';
-import { postActions, refreshPostActions } from './post-actions.js';
+import { postActions } from './post-actions.js';
+import { replyPanel } from './replies.js';
 
 const load = document.querySelector('#member-prayer-load');
 const list = document.querySelector('#member-prayer-list');
@@ -23,65 +24,8 @@ export function renderLegacyPrayer(post, { timeline = false } = {}) {
     card.append(date);
   }
   card.append(node('p', post.text, 'post-text'));
-  const feedback = node('p', '');
-  feedback.setAttribute('role', 'status');
-  const form = node('form', '');
-  const label = node('label', '回應代禱');
-  const input = document.createElement('textarea');
-  input.rows = 2;
-  input.maxLength = 1000;
-  input.required = true;
-  label.append(input);
-  const submit = node('button', '送出回應', 'button secondary');
-  form.append(label, submit);
-  const history = node('details', '', 'shared-replies');
-  history.append(node('summary', '查看先前回應'));
-  const responses = node('div', '');
-  const replyStatus = node('p', '');
-  replyStatus.setAttribute('role', 'status');
-  history.append(responses, replyStatus);
-  let reading = false;
-  let readHistory = false;
-  async function loadReplies() {
-    if (reading || readHistory || !history.open) return;
-    reading = true;
-    replyStatus.textContent = '正在載入回應…';
-    try {
-      const { replies } = await request('/api/board/replies?post=' + encodeURIComponent(post.id), { auth: true });
-      responses.replaceChildren(...replies.map(reply => {
-        const item = node('div', '', 'reply');
-        item.append(node('strong', reply.name), node('p', reply.text, 'post-text'));
-        return item;
-      }));
-      replyStatus.textContent = replies.length ? '' : '目前沒有回應。';
-      readHistory = true;
-    } catch (error) {
-      replyStatus.textContent = error.message;
-    } finally {
-      reading = false;
-    }
-  }
-  history.addEventListener('toggle', loadReplies);
-  form.addEventListener('submit', async event => {
-    event.preventDefault();
-    const text = input.value.trim();
-    if (!text) return;
-    submit.disabled = true;
-    try {
-      await request('/api/board/replies', { auth: true, body: { post: post.id, text, anon: false } });
-      if (input.value.trim() === text) input.value = '';
-      refreshPostActions('legacy', post.id);
-      readHistory = false;
-      if (history.open) loadReplies();
-      feedback.textContent = '已送出回應。';
-      document.dispatchEvent(new Event('voyage-official-task-updated'));
-    } catch (error) {
-      feedback.textContent = error.message;
-    } finally {
-      submit.disabled = false;
-    }
-  });
-  history.append(form, feedback);
+  // 回覆都走新系統（文字或錄音、只能公開）；先前在舊系統的回應仍會唯讀顯示。
+  const history = replyPanel('legacy', post.id, [], undefined, { prayer: true, canPrivate: false, legacyPostId: post.id });
   card.append(postActions('legacy', post.id, history, {
     content: { label: '代禱事項', title: post.anon ? '匿名旅人' : post.name, body: post.text },
   }));

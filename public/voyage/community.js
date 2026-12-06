@@ -7,6 +7,7 @@ import { giftRadar, giftScale, giftTotal } from './modules/gifts.js';
 import { discussionActions, discussionLabels, gatheringTopicLabel, replyPanel } from './modules/replies.js';
 import { login, request } from './modules/api.js';
 import { createVoicePlayer } from './modules/voice-player.js';
+import { createVoiceRecorder } from './modules/voice-recorder.js';
 import { regions } from './modules/places.js';
 
 (() => {
@@ -33,9 +34,15 @@ import { regions } from './modules/places.js';
   const pagination = document.querySelector('#feed-sentinel');
   const moreButton = document.querySelector('#feed-more');
   const publishButton = document.querySelector('#feed-publish');
-  const recordToggle = document.querySelector('#record-toggle');
-  const recordLabel = recordToggle.querySelector('.rec-label');
-  const recordTime = recordToggle.querySelector('.rec-time');
+  const voice = createVoiceRecorder({
+    button: document.querySelector('#record-toggle'),
+    hasAudio: () => Boolean(currentAudio),
+    canStart: () => !document.querySelector('#home').hidden && feedForm.elements['post-kind'].value === 'audio',
+    onChange: () => updateComposer(),
+    onStatus: message => { feedStatus.textContent = message; },
+    onAudio: audio => setPreview(audio),
+    onReset: () => clearPreview(),
+  });
   const audioPreview = document.querySelector('#record-preview');
   const profileForm = document.querySelector('#profile-form');
   const dateFormat = new Intl.DateTimeFormat('zh-TW', { dateStyle: 'medium', timeStyle: 'short' });
@@ -55,11 +62,6 @@ import { regions } from './modules/places.js';
   let linePicture;
   let displayed = 0;
   let urls = [];
-  let recorder;
-  let recordElapsed = 0;
-  let recordResumedAt = 0;
-  let recordTicker;
-  const maxAudioBytes = 7.5 * 1024 * 1024;
   let currentAudio;
   let previewUrl;
   let expiryTimer;
@@ -146,7 +148,7 @@ import { regions } from './modules/places.js';
     }
     const thread = post.threadKind || 'feed';
     article.append(thread === 'reflection' ? discussionActions(post) :
-      postActions(thread, post.id, post.shared ? replyPanel(thread, post.id) : null,
+      postActions(thread, post.id, post.shared ? replyPanel(thread, post.id, [], undefined, { prayer: thread === 'feed' && post.kind === 'prayer' }) : null,
         { privatePost: post.audience != null && post.audience !== 'public', local: !post.shared, content: sharePostContent(post) }));
     if (post.mine || post.audio) article.append(ownPostControls(post, thread, result => applyPostChange(post, result, article), {
       localDelete: post.audio ? () => transact('readwrite', store => store.delete(post.id)) : undefined,
@@ -298,12 +300,12 @@ import { regions } from './modules/places.js';
     feedText.setAttribute('aria-invalid', String(tooLong));
     count.textContent = feedText.value.length + ' / 1500';
     count.classList.toggle('over-limit', tooLong);
-    if (!audioMode && lastAudioMode && recorderActive()) recorder.stop();
+    if (!audioMode && lastAudioMode) voice.stop();
     lastAudioMode = audioMode;
-    removeRecording.hidden = !currentAudio || recorderActive();
-    renderRecordButton();
+    removeRecording.hidden = !currentAudio || voice.active;
+    voice.render();
     publishButton.disabled = publishing || !selected ||
-      (audioMode ? (!currentAudio && !recorderActive()) : (!feedText.value.trim() || tooLong));
+      (audioMode ? (!currentAudio && !voice.active) : (!feedText.value.trim() || tooLong));
   }
 
   function updateSuggestions() {
@@ -373,137 +375,6 @@ import { regions } from './modules/places.js';
     } catch {
       feedStatus.textContent = '無法儲存草稿，內容仍保留在編輯區。';
     }
-  }
-
-  function recorderActive() {
-    return recorder?.state === 'recording' || recorder?.state === 'paused';
-  }
-
-  function recordedMs() {
-    return recordElapsed + (recorder?.state === 'recording' ? performance.now() - recordResumedAt : 0);
-  }
-
-  function formatTime(ms) {
-    const total = Math.floor(ms / 1000);
-    return String(Math.floor(total / 60)).padStart(2, '0') + ':' + String(total % 60).padStart(2, '0');
-  }
-
-  function renderRecordButton() {
-    const state = recorder?.state;
-    const active = recorderActive();
-    recordToggle.classList.toggle('is-recording', state === 'recording');
-    recordToggle.classList.toggle('is-paused', state === 'paused');
-    recordTime.hidden = !active;
-    recordTime.textContent = formatTime(recordedMs());
-    if (state === 'recording') {
-      recordLabel.textContent = '錄音中';
-      recordToggle.setAttribute('aria-label', '暫停錄音，已錄 ' + formatTime(recordedMs()));
-    } else if (state === 'paused') {
-      recordLabel.textContent = '繼續錄音';
-      recordToggle.setAttribute('aria-label', '繼續錄音，已錄 ' + formatTime(recordedMs()));
-    } else {
-      recordLabel.textContent = currentAudio ? '重新錄音' : '開始錄音';
-      recordToggle.removeAttribute('aria-label');
-    }
-  }
-
-  function tickRecordTimer() {
-    clearInterval(recordTicker);
-    if (recorder?.state === 'recording') recordTicker = setInterval(renderRecordButton, 250);
-    renderRecordButton();
-  }
-
-  function pauseRecording() {
-    if (recorder?.state !== 'recording') return;
-    recordElapsed += performance.now() - recordResumedAt;
-    recorder.pause();
-    feedStatus.textContent = '已暫停，可按「繼續錄音」接著錄，或按「發佈」送出。';
-    tickRecordTimer();
-    updateComposer();
-  }
-
-  function resumeRecording() {
-    if (recorder?.state !== 'paused') return;
-    recordResumedAt = performance.now();
-    recorder.resume();
-    feedStatus.textContent = '錄音中…點一下可暫停。';
-    tickRecordTimer();
-    updateComposer();
-  }
-
-  // 結束錄音並等待音檔備妥（currentAudio 已設定）
-  function finishRecording() {
-    if (!recorderActive()) return Promise.resolve();
-    if (recorder.state === 'recording') recordElapsed += performance.now() - recordResumedAt;
-    return new Promise(resolve => {
-      recorder.addEventListener('stop', resolve, { once: true });
-      recorder.stop();
-    });
-  }
-
-  async function startRecording() {
-    if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
-      feedStatus.textContent = '這個瀏覽器無法使用錄音，請以支援麥克風的 HTTPS 瀏覽器開啟。';
-      return;
-    }
-    if (currentAudio && !confirm('重新錄音會取代目前這段錄音，要繼續嗎？')) return;
-    let stream;
-    recordToggle.disabled = true;
-    try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      if (document.querySelector('#home').hidden || feedForm.elements['post-kind'].value !== 'audio') {
-        stream.getTracks().forEach(track => track.stop());
-        recordToggle.disabled = false;
-        return;
-      }
-      try {
-        recorder = new MediaRecorder(stream, { audioBitsPerSecond: 48000 });
-      } catch {
-        recorder = new MediaRecorder(stream);
-      }
-      recorder.start(1000);
-    } catch {
-      stream?.getTracks().forEach(track => track.stop());
-      recordToggle.disabled = false;
-      feedStatus.textContent = '無法開始錄音。請檢查麥克風權限和裝置。';
-      return;
-    }
-    const chunks = [];
-    let bytes = 0;
-    let autoStopped = false;
-    recorder.addEventListener('dataavailable', event => {
-      if (!event.data.size) return;
-      chunks.push(event.data);
-      bytes += event.data.size;
-      if (bytes >= maxAudioBytes && recorderActive()) {
-        autoStopped = true;
-        recorder.stop();
-      }
-    });
-    recorder.addEventListener('stop', () => {
-      clearInterval(recordTicker);
-      stream.getTracks().forEach(track => track.stop());
-      recordToggle.disabled = false;
-      const audio = new Blob(chunks, { type: recorder.mimeType });
-      if (audio.size) setPreview(audio);
-      feedStatus.textContent = !audio.size ? '沒有收到錄音，請再試一次。'
-        : autoStopped ? '錄音長度已接近單則上限，已自動結束，可先播放確認再發佈。'
-        : '錄音已完成，可先播放確認。';
-      updateComposer();
-    }, { once: true });
-    clearPreview();
-    recordElapsed = 0;
-    recordResumedAt = performance.now();
-    recordToggle.disabled = false;
-    feedStatus.textContent = '錄音中…點一下可暫停。';
-    tickRecordTimer();
-    updateComposer();
-  }
-
-  function toggleRecording() {
-    if (recorder?.state === 'recording') pauseRecording();
-    else if (recorder?.state === 'paused') resumeRecording();
-    else startRecording();
   }
 
   function mergePage(current, entries) {
@@ -847,7 +718,7 @@ import { regions } from './modules/places.js';
         pagination.getBoundingClientRect().top < window.innerHeight - 85) loadMore();
   }, { passive: true });
   window.addEventListener('hashchange', () => {
-    if (document.querySelector('#home').hidden && recorderActive()) recorder.stop();
+    if (document.querySelector('#home').hidden) voice.stop();
     if (['#prayers', '#interactions'].includes(location.hash)) loadMine();
   });
   document.addEventListener('visibilitychange', () => {
@@ -868,7 +739,7 @@ import { regions } from './modules/places.js';
   });
   feedText.addEventListener('click', updateSuggestions);
   closeComposer.addEventListener('click', async () => {
-    if (recorderActive()) await finishRecording();
+    if (voice.active) await voice.finish();
     if (feedText.value.trim() || currentAudio) {
       confirmation.returnValue = 'continue';
       confirmation.showModal();
@@ -906,9 +777,9 @@ import { regions } from './modules/places.js';
     event.preventDefault();
     if (publishButton.disabled || audienceDialog.open) return;
     if (feedForm.elements['post-kind'].value === 'audio') {
-      pauseRecording();
+      voice.pause();
       if (!confirm('公開這段禱告錄音給團契成員聆聽？錄音會保留到你自己刪除為止。')) return;
-      finishRecording().then(publishPost);
+      voice.finish().then(publishPost);
       return;
     }
     audienceDialog.returnValue = 'cancel';
@@ -923,7 +794,6 @@ import { regions } from './modules/places.js';
     selectedAnonymous = !anonymousOption.hidden && anonymousInput.checked;
     publishPost();
   });
-  recordToggle.addEventListener('click', toggleRecording);
 
   for (const link of document.querySelectorAll('[data-compose]')) {
     link.addEventListener('click', () => {
