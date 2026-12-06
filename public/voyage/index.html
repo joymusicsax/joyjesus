@@ -7,11 +7,25 @@
   <script src="./production-entry.js"></script>
   <title>揪喜樂・航海日誌</title>
   <link rel="stylesheet" href="./style.css">
-  <script src="./app.js" defer></script>
-  <script src="./community.js" type="module"></script>
-  <script src="./modules/index.js" type="module"></script>
+  <link rel="stylesheet" href="./login.css">
+  <script src="./modules/entry.js" type="module"></script>
 </head>
 <body>
+  <section class="line-gate" id="line-gate" aria-labelledby="line-gate-title">
+    <div class="line-gate-scene" aria-hidden="true">
+      <span class="line-gate-sun"></span>
+      <svg class="line-gate-boat" focusable="false"><use href="./assets/icons.svg#boat"></use></svg>
+    </div>
+    <div class="line-gate-content">
+      <h1 id="line-gate-title" tabindex="-1">揪喜樂<br>航海日誌</h1>
+      <p>連結 LINE 帳號，帶上你的船員紀錄一起出發。</p>
+      <button class="line-sign-in" id="line-gate-sign-in" type="button" disabled>使用 LINE 登入</button>
+      <p class="line-gate-status" id="line-gate-status" role="status">正在檢查 LINE 登入狀態…</p>
+      <noscript><p>請啟用 JavaScript 以連結 LINE 帳號。</p></noscript>
+    </div>
+  </section>
+
+  <div id="voyage-app" hidden>
   <header class="masthead">
     <div class="brand"><a href="#home" aria-label="揪喜樂首頁" title="揪喜樂首頁" class="icon-link"><svg class="link-icon marine-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#ocean"></use></svg></a><span>揪喜樂 <small>航海日誌</small></span></div>
   </header>
@@ -254,6 +268,7 @@
     <section id="boat" aria-labelledby="boat-title" hidden>
       <a href="#my-boat" class="icon-link" aria-label="返回我的小船" title="返回我的小船"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#back"></use></svg></a>
       <h1 id="boat-title">分船測驗</h1>
+      <p>完成分船和登船後，才會建立你的團契船員紀錄。</p>
       <form class="card" id="boat-quiz">
         <div id="boat-questions"></div>
         <button class="button" type="submit">查看分流結果</button>
@@ -350,6 +365,7 @@
     </dialog>
     <noscript><p>請啟用 JavaScript 以使用導覽和資料讀取。</p></noscript>
   </main>
+  </div>
 
 </body>
 </html>
