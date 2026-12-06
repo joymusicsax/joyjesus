@@ -84,3 +84,7 @@ flowchart TB
 新版成員名片、可見的船員名冊及自我介紹讀寫使用舊版 `/api/intro`，本人徽章及任務、小船分配與問卷狀態沿用 `/api/me`。共用同一 LINE Provider 下已登船的身分及同一份 Notion 資料，不需要另建或複製名冊。新版讀取既有的介紹公開範圍。示範貼文、名單、管理工作區及模擬信箱已移除。個人草稿和瀏覽器本機內容沒有對應的舊版正式資料。
 
 在改版的 Cloudflare 分支網址且缺少 Notion 金鑰時，公開聚會與影片等讀取會向舊版的公開 API 取資料。具身分驗證的來源仍須設定新版的 LIFF、同一 LINE Provider 的 Channel ID 及既有 Notion integration 權限。
+
+## 正式 LINE 入口
+
+正式版沿用既有 LINE MINI App 的 `/liff/` Endpoint 與原本的 Channel／LIFF ID。Cloudflare Pages 將同一份新版介面提供給 `/liff/`，並保留舊圖文選單網址 `/liff/log`、`/liff/news`、`/liff/deck`，分別進入航海日誌、聚會消息與船員甲板。管理端位於 `/liff/admin/`。

@@ -2,7 +2,16 @@ let lineSetup;
 
 async function line() {
   lineSetup ||= (async () => {
-    const config = await request('/api/voyage/config');
+    const current = new URL(location.href);
+    let mode = current.searchParams.get('env');
+    const liffState = current.searchParams.get('liff.state');
+    if (!mode && liffState) mode = new URL(liffState, current).searchParams.get('env');
+    try {
+      if (mode) sessionStorage.setItem('joy_env', mode);
+      else mode = sessionStorage.getItem('joy_env');
+    } catch {}
+    const query = mode ? '?env=' + encodeURIComponent(mode) : '';
+    const config = await request('/api/voyage/config' + query);
     if (!config.liffId) throw new Error('此環境尚未設定新版 LINE 登入。');
     if (!window.liff) {
       await new Promise((resolve, reject) => {
