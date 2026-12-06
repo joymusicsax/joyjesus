@@ -82,7 +82,9 @@ export function renderLegacyPrayer(post, { timeline = false } = {}) {
     }
   });
   history.append(form, feedback);
-  card.append(postActions('legacy', post.id, history));
+  card.append(postActions('legacy', post.id, history, {
+    content: { label: '代禱事項', title: post.anon ? '匿名旅人' : post.name, body: post.text },
+  }));
   return card;
 }
 

@@ -1,0 +1,71 @@
+import { shareLineMessage } from './api.js';
+
+const brand = '揪喜樂・航海日誌';
+
+export function shareDestination(kind, id, action) {
+  const url = new URL('/liff/', location.origin);
+  const env = new URL(location.href).searchParams.get('env');
+  if (env) url.searchParams.set('env', env);
+  if (kind === 'event' || kind === 'activity') url.searchParams.set('event', id);
+  else if (kind === 'profile') url.searchParams.set('profile', id);
+  else url.searchParams.set('post', kind + '.' + id);
+  if (action) url.searchParams.set('action', action);
+  return url.href;
+}
+
+export function shareCard(kind, id, content = {}) {
+  const destinations = {
+    event: ['查看主題', '加入討論', 'comments'],
+    activity: ['查看活動', '前往報名', 'join'],
+    profile: ['查看名片'],
+  };
+  const [primary, secondary, target] = destinations[kind] || ['查看貼文', '前往留言', 'comments'];
+  return {
+    label: content.label || '團契貼文',
+    title: content.title || '',
+    body: content.body || '',
+    meta: content.meta || '',
+    image: kind === 'profile' && /^https:\/\/[^\s]+$/.test(content.image || '') ? content.image : '',
+    buttons: [
+      { label: primary, uri: shareDestination(kind, id) },
+      ...(secondary ? [{ label: secondary, uri: shareDestination(kind, id, target) }] : []),
+    ],
+  };
+}
+
+export function lineFlexMessage(card) {
+  const text = (value, options) => ({ type: 'text', text: value, wrap: true, ...options });
+  return {
+    type: 'flex',
+    altText: brand + '｜' + card.label,
+    contents: {
+      type: 'bubble',
+      header: {
+        type: 'box', layout: 'vertical', backgroundColor: '#DCEFEA',
+        contents: [text(brand, { weight: 'bold', color: '#15595B' })],
+      },
+      body: {
+        type: 'box', layout: 'vertical', spacing: 'md',
+        contents: [
+          text(card.label, { color: '#15595B', size: 'sm' }),
+          ...(card.image ? [{ type: 'image', url: card.image, size: 'sm', aspectRatio: '1:1', aspectMode: 'cover', align: 'start' }] : []),
+          ...(card.title ? [text(card.title, { weight: 'bold', size: 'lg' })] : []),
+          ...(card.meta ? [text(card.meta, { color: '#426062', size: 'sm' })] : []),
+          ...(card.body ? [text(card.body, { size: 'sm' })] : []),
+        ],
+      },
+      footer: {
+        type: 'box', layout: 'vertical', spacing: 'sm',
+        contents: card.buttons.map(({ label, uri }, index) => ({
+          type: 'button', style: index ? 'secondary' : 'primary',
+          ...(index ? {} : { color: '#15595B' }),
+          action: { type: 'uri', label, uri },
+        })),
+      },
+    },
+  };
+}
+
+export async function sendShareCard(card) {
+  return shareLineMessage(lineFlexMessage(card));
+}

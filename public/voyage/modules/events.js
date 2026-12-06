@@ -137,7 +137,8 @@ async function loadEvents(fresh = false) {
       document.querySelector('#bulletin-event').replaceChildren(node('span', '近期聚會｜' + featured.title), link);
       const topic = iconLink('開啟場次內容：' + featured.title, 'discussion');
       topic.href = link.getAttribute('href');
-      document.querySelector('#topic-source').replaceChildren(node('h2', featured.title), topic, postActions('event', featured.id, replyPanel('event', featured.id)));
+      document.querySelector('#topic-source').replaceChildren(node('h2', featured.title), topic,
+        postActions('event', featured.id, replyPanel('event', featured.id), eventShareOptions(featured)));
     }
     meetingStatus.textContent = events.length ? '' : '目前沒有已排定的聚會。';
   } catch (error) {
@@ -171,6 +172,25 @@ function renderBlock(block) {
     item.append(' ', link);
   }
   return item;
+}
+
+function eventShareOptions(event) {
+  const activity = event.type === '團契活動' || event.category === 'service';
+  const when = event.startsAt || event.date || '';
+  const date = when.length > 10 && Number.isFinite(Date.parse(when)) ? dateFormat.format(new Date(when)) : when;
+  const note = (event.note || '').replace(/^【地區：[^】]+】/, '').trim();
+  const excerpts = activity ? [] : (event.blocks || [])
+    .filter(block => block.text && /經文|讀經|討論|提問|[？?]/.test(block.text))
+    .map(block => block.text.trim()).filter(Boolean).slice(0, 3);
+  return {
+    shareKind: activity ? 'activity' : 'event',
+    content: {
+      label: activity ? '團契活動' : '聚會主題',
+      title: event.title,
+      meta: [date, event.region].filter(Boolean).join('・'),
+      body: [note, ...excerpts].filter(Boolean).join('\n').slice(0, 1500),
+    },
+  };
 }
 
 async function renderDiscussion() {
@@ -211,8 +231,32 @@ async function renderDiscussion() {
   }
   if (event.cover) card.append(renderBlock({ type: 'image', url: event.cover }));
   card.append(...event.blocks.map(renderBlock));
-  card.append(postActions('event', event.id, replyPanel('event', event.id, activityFor(event).replies)));
+  const options = eventShareOptions(event);
+  const comments = replyPanel('event', event.id, activityFor(event).replies);
+  if (options.shareKind === 'activity' && (event.startsAt || event.date)) {
+    const join = node('button', '', 'button secondary');
+    join.type = 'button';
+    const calendarEvent = { ...event, date: event.startsAt || event.date };
+    updateJoinButton(join, activityFor(event).joined);
+    join.addEventListener('click', () => {
+      const current = activityFor(event);
+      if (!current.joined && !storeActivity(event, { ...current, joined: true }, meetingStatus, '已登記參加。')) return;
+      updateJoinButton(join, true);
+      showCalendar(calendarEvent, join, !current.joined);
+    });
+    if (new URL(location.href).searchParams.get('action') === 'join') {
+      card.append(node('p', '按下參加即可登記並加入行事曆。'));
+    }
+    card.append(join);
+  }
+  card.append(postActions('event', event.id, comments, options));
   panel.append(card);
+  const action = new URL(location.href).searchParams;
+  if (action.get('event') === event.id && action.get('action') === 'comments') comments.open = true;
+  if (options.shareKind === 'activity' && action.get('event') === event.id && action.get('action') === 'join') {
+    const join = [...card.querySelectorAll('button')].find(button => ['參加', '已參加'].includes(button.textContent));
+    join?.focus();
+  }
 }
 
 function updateService() {

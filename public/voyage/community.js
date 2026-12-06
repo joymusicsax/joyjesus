@@ -92,6 +92,10 @@ import { regions } from './modules/places.js';
     return sharedPosts.concat(posts.filter(post => post.kind === 'audio' && post.audience === 'public')).sort((first, second) => second.timestamp - first.timestamp);
   }
 
+  function sharePostContent(post) {
+    return { label: kinds[post.kind], title: post.author, body: post.body };
+  }
+
   function makePost(post) {
     const article = element('article', '', 'card');
     article.dataset.postId = post.id;
@@ -112,7 +116,7 @@ import { regions } from './modules/places.js';
     }
     const thread = post.threadKind || 'feed';
     article.append(postActions(thread, post.id, post.shared ? replyPanel(thread, post.id) : null,
-      { privatePost: post.audience === 'private', local: !post.shared }));
+      { privatePost: post.audience != null && post.audience !== 'public', local: !post.shared, content: sharePostContent(post) }));
     return article;
   }
 
@@ -467,7 +471,7 @@ import { regions } from './modules/places.js';
       updateComposer();
     }
     if (published) openPostShare('feed', published.id, {
-      published: true, privatePost: published.audience === 'private',
+      published: true, privatePost: published.audience !== 'public', content: sharePostContent(published),
     });
   }
 
@@ -486,6 +490,9 @@ import { regions } from './modules/places.js';
       const card = kind === 'legacy' ? renderLegacyPrayer(post, { timeline: true }) :
         makePost({ ...post, kind: post.kind || 'reflection', shared: true, threadKind: kind });
       list.replaceChildren(card);
+      if (new URL(location.href).searchParams.get('action') === 'comments') {
+        card.querySelector('.post-action-comment')?.click();
+      }
     } catch (error) {
       if (serial === singleRequest) list.replaceChildren(element('p', error.message));
     }
@@ -508,7 +515,22 @@ import { regions } from './modules/places.js';
     const close = element('button', '關閉', 'button secondary');
     close.type = 'button';
     close.addEventListener('click', () => dialog.close());
-    dialog.append(details, giftRadar(member.gifts, giftScale(crew)), close);
+    dialog.append(details, giftRadar(member.gifts, giftScale(crew)));
+    if (member.id) {
+      const share = element('button', '分享名片', 'button');
+      share.type = 'button';
+      share.addEventListener('click', () => openPostShare('profile', member.id, {
+        content: {
+          label: '船員名片',
+          title: member.nickname,
+          image: member.avatar,
+          meta: [member.city, member.publicDetails ? member.boat : '', member.gifts ? '總積分 ' + giftTotal(member.gifts) + ' 分' : ''].filter(Boolean).join('・'),
+          body: member.publicDetails ? member.intro : '',
+        },
+      }));
+      dialog.append(share);
+    }
+    dialog.append(close);
     dialog.addEventListener('close', () => {
       dialog.remove();
       trigger.focus();
@@ -587,7 +609,7 @@ import { regions } from './modules/places.js';
           request('/api/me', { auth: true }),
         ]);
         crew = intros.map(entry => ({
-          nickname: entry.name, city: entry.region, intro: entry.intro, boat: entry.boat,
+          id: entry.id, publicDetails: entry.scope === '全團契', nickname: entry.name, city: entry.region, intro: entry.intro, boat: entry.boat,
           hidden: entry.hidden, scope: entry.scope, mine: entry.mine, gifts: entry.gifts,
         }));
         profile = crew.find(member => member.mine);
@@ -620,6 +642,26 @@ import { regions } from './modules/places.js';
       profileStatus.textContent = crewStatus.textContent = error.message;
     }
   }
+
+  let profileShareRequest = 0;
+  async function loadSharedProfile() {
+    const serial = ++profileShareRequest;
+    if (location.hash !== '#shared-profile') return;
+    const panel = document.querySelector('#shared-profile-content');
+    panel.replaceChildren(element('p', '正在讀取名片…'));
+    try {
+      await loadDirectory();
+      if (serial !== profileShareRequest) return;
+      const id = new URL(location.href).searchParams.get('profile');
+      const member = crew.find(candidate => candidate.id === id);
+      panel.replaceChildren(member ? crewCard(member.mine ? { ...member, avatar: linePicture } : member) :
+        element('p', '找不到這張名片。'));
+    } catch (error) {
+      if (serial === profileShareRequest) panel.replaceChildren(element('p', error.message));
+    }
+  }
+  window.addEventListener('hashchange', loadSharedProfile);
+  loadSharedProfile();
 
   function refreshForRoute() {
     if (['#member', '#gifts', '#crew'].includes(location.hash)) refreshDirectory();

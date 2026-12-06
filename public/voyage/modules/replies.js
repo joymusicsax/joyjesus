@@ -44,7 +44,9 @@ export function replyPanel(kind, threadId, localNotes = []) {
     ids.add(entry.id);
     const row = node('article', '', 'reply');
     row.append(node('strong', entry.author), node('p', entry.body));
-    if (kind === 'event') row.append(postActions('reflection', entry.id, replyPanel('reflection', entry.id)));
+    if (kind === 'event') row.append(postActions('reflection', entry.id, replyPanel('reflection', entry.id), {
+      content: { label: '團契主題分享', title: entry.author, body: entry.body },
+    }));
     list.append(row);
   }
 

@@ -107,3 +107,11 @@ export async function request(path, { auth = false, body, fresh = false } = {}) 
   }
   return data;
 }
+
+export async function shareLineMessage(message) {
+  const liff = await line();
+  if (!liff.isLoggedIn() || !liff.isApiAvailable?.('shareTargetPicker') || !liff.shareTargetPicker) {
+    throw new Error('目前無法開啟 LINE 卡片分享。可以在 LINE 內開啟航海日誌再試，或複製連結。');
+  }
+  return Boolean(await liff.shareTargetPicker([message], { isMultiple: true }));
+}

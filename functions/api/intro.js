@@ -42,6 +42,7 @@ export const onRequestGet = handle(async ({ env, request }) => {
         || (!!b && myCapBoats.includes(b));
       const intro = P.text(r, '自我介紹');
       return {
+        id: id(r),
         name: P.title(r, '暱稱'),
         region: P.text(r, '居住地區') || P.select(r, '地區') || '',
         intro: canSee ? intro : '',

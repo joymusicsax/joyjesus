@@ -1,3 +1,4 @@
+import { shareCard, sendShareCard, shareDestination } from './line-share.js';
 import { request } from './api.js';
 import { node, read, write } from './state.js';
 
@@ -32,17 +33,9 @@ function action(icon, label, count) {
   return button;
 }
 
-export function postUrl(kind, id) {
-  const url = new URL('/liff/', location.origin);
-  const env = new URL(location.href).searchParams.get('env');
-  if (env) url.searchParams.set('env', env);
-  if (kind === 'event') url.hash = 'event-discussion/' + id;
-  else url.searchParams.set('post', kind + '.' + id);
-  return url.href;
-}
-
-export function openPostShare(kind, id, { published = false, privatePost = false } = {}) {
-  const url = postUrl(kind, id);
+export function openPostShare(kind, id, { published = false, privatePost = false, content } = {}) {
+  const url = shareDestination(kind, id);
+  const card = privatePost ? null : shareCard(kind, id, content);
   const dialog = node('dialog', '', 'crew-dialog post-share');
   const title = node('h2', published ? '貼文已發布' : '分享貼文');
   const intro = node('p', privatePost ? '這篇貼文僅限自己閱讀。你可以複製連結留存。' :
@@ -57,11 +50,33 @@ export function openPostShare(kind, id, { published = false, privatePost = false
   const close = node('button', '關閉', 'button secondary');
   const feedback = node('p', '');
   feedback.setAttribute('role', 'status');
-  if (!privatePost) {
-    const line = node('a', '分享到 LINE', 'button');
-    line.href = 'https://social-plugins.line.me/lineit/share?url=' + encodeURIComponent(url);
-    line.target = '_blank';
-    line.rel = 'noopener noreferrer';
+  const preview = node('div', '', 'line-share-preview');
+  if (card) {
+    preview.append(node('p', '揪喜樂・航海日誌', 'line-share-brand'), node('p', card.label, 'eyebrow'));
+    if (card.image) {
+      const avatar = node('img', '', 'line-share-avatar');
+      avatar.src = card.image;
+      avatar.alt = '';
+      preview.append(avatar);
+    }
+    if (card.title) preview.append(node('h3', card.title));
+    if (card.meta) preview.append(node('p', card.meta, 'post-date'));
+    if (card.body) preview.append(node('p', card.body, 'post-text'));
+    for (const { label } of card.buttons) preview.append(node('span', label, 'line-share-cta'));
+    const line = node('button', '分享到 LINE', 'button');
+    line.addEventListener('click', async () => {
+      line.disabled = true;
+      feedback.textContent = '';
+      try {
+        if (await sendShareCard(card)) {
+          feedback.textContent = '已分享到 LINE。';
+        }
+      } catch (error) {
+        feedback.textContent = error.message || 'LINE 卡片傳送失敗，請重試或複製連結。';
+      } finally {
+        line.disabled = false;
+      }
+    });
     controls.append(line);
     if (navigator.share) {
       const share = node('button', '更多分享方式', 'button secondary');
@@ -85,7 +100,9 @@ export function openPostShare(kind, id, { published = false, privatePost = false
   dialog.addEventListener('close', () => dialog.remove());
   dialog.setAttribute('aria-label', title.textContent);
   controls.append(copy, close);
-  dialog.append(title, intro, label, controls, feedback);
+  dialog.append(title, intro);
+  if (card) dialog.append(preview);
+  dialog.append(label, controls, feedback);
   document.body.append(dialog);
   dialog.showModal();
 }
@@ -94,7 +111,7 @@ export function refreshPostActions(kind, id) {
   stats.get(kind + ':' + id)?.load(true);
 }
 
-export function postActions(kind, id, panel, { privatePost = false, local = false } = {}) {
+export function postActions(kind, id, panel, { privatePost = false, local = false, content, shareKind = kind } = {}) {
   const element = node('div', '', 'post-interactions');
   const bar = node('div', '', 'post-actions');
   const heart = action('heart', '按愛心', true);
@@ -148,7 +165,7 @@ export function postActions(kind, id, panel, { privatePost = false, local = fals
   comment.addEventListener('click', () => { panel.open = !panel.open; });
   panel?.addEventListener('toggle', () => comment.setAttribute('aria-expanded', String(panel.open)));
   panel?.classList.add('post-action-comments');
-  share.addEventListener('click', () => openPostShare(kind, id, { privatePost }));
+  share.addEventListener('click', () => openPostShare(shareKind, id, { privatePost, content }));
   heart.addEventListener('click', async () => {
     if (state.mutating) return;
     state.mutating = heart.disabled = true;

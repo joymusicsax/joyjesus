@@ -15,9 +15,13 @@ async function openVoyage() {
     history.replaceState(history.state, '', url);
   }
   const share = new URL(location.href);
-  if (registered && !share.hash && /^(feed|legacy|reflection)\.[a-f0-9]{32}$/.test(share.searchParams.get('post') || '')) {
-    share.hash = '#post';
-    history.replaceState(history.state, '', share);
+  if (registered && !share.hash) {
+    const profile = share.searchParams.get('profile') || '';
+    const event = share.searchParams.get('event') || '';
+    if (/^(feed|legacy|reflection)\.[a-f0-9]{32}$/.test(share.searchParams.get('post') || '')) share.hash = '#post';
+    else if (/^[a-f0-9]{32}$/.test(profile)) share.hash = '#shared-profile';
+    else if (/^[a-f0-9]{32}$/.test(event)) share.hash = '#event-discussion/' + event;
+    if (share.hash) history.replaceState(history.state, '', share);
   }
   await import('../app.js');
   await import('../community.js');
