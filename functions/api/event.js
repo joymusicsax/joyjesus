@@ -1,6 +1,7 @@
 // GET /api/event?id=<聚會 id> — 聚會詳情（需要 LINE 登入）：Notion 欄位＋頁面內文
 // 不回傳「密碼」等敏感欄位。
 import { DB, notion, P, handle, json, verifyLine, HttpError } from '../../lib/notion.js';
+import { eventRegion } from '../../lib/voyage-events.js';
 import { parseTimes } from '../../lib/time.js';
 
 const plain = (rt) => (rt || []).map((t) => t.plain_text).join('');
@@ -10,12 +11,15 @@ export const onRequestGet = handle(async ({ env, request }) => {
   const pid = (new URL(request.url).searchParams.get('id') || '').replace(/-/g, '');
   if (!/^[0-9a-f]{32}$/.test(pid)) throw new HttpError(400, '找不到這場聚會');
   const pg = await notion(env, 'pages/' + pid, null, 'GET');
-  if ((pg.parent?.database_id || '').replace(/-/g, '') !== DB.events) throw new HttpError(404, '找不到這場聚會');
+  if (pg.archived || pg.in_trash || (pg.parent?.database_id || '').replace(/-/g, '') !== DB.events) throw new HttpError(404, '找不到這場聚會');
 
   // 頁面內文：段落、標題、清單、引言、圖片
   const blocks = [];
-  try {
-    const r = await notion(env, `blocks/${pid}/children?page_size=100`, null, 'GET');
+  let cursor;
+  do {
+    const options = new URLSearchParams({ page_size: '100' });
+    if (cursor) options.set('start_cursor', cursor);
+    const r = await notion(env, `blocks/${pid}/children?${options}`, null, 'GET');
     for (const b of r.results) {
       const v = b[b.type] || {};
       if (['paragraph', 'heading_1', 'heading_2', 'heading_3', 'bulleted_list_item', 'numbered_list_item', 'quote', 'callout', 'to_do'].includes(b.type)) {
@@ -25,14 +29,18 @@ export const onRequestGet = handle(async ({ env, request }) => {
         const url = v.file?.url || v.external?.url; if (url) blocks.push({ type: 'image', url });
       } else if (b.type === 'divider') blocks.push({ type: 'divider' });
     }
-  } catch (e) { console.error(e); }
+    cursor = r.has_more ? r.next_cursor : undefined;
+  } while (cursor && blocks.length < 500);
 
-  const date = (P.date(pg, 'Created') || '').slice(0, 10);
+  const startsAt = P.date(pg, 'Created');
+  const date = (startsAt || '').slice(0, 10);
   const note = P.text(pg, '備註');
   return json({
     id: pid,
     title: P.title(pg, 'Name'),
     date,
+    startsAt,
+    region: eventRegion(pg),
     times: parseTimes(date, note),
     note,
     type: P.select(pg, 'Tags'),

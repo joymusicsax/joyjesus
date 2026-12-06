@@ -1,13 +1,7 @@
 import { node, read, write } from './state.js';
 
-const key = 'joyjesus-voyage-events';
-const samples = [
-  { id: 'series-main', title: '聽見彼此的需要', date: '2026-12-09T20:00', place: '線上團契', notes: '路加福音 10:25–37' },
-  { id: 'sample-local', title: '週末小船交流', date: '2026-12-12T15:00', place: '臺北市（示範聚會點）', notes: '和小船夥伴一起讀經、分享近況。' },
-  { id: 'series-prayer', title: '一起為夥伴禱告', date: '2026-12-16T20:00', place: '線上團契', notes: '分享這週想一起禱告的事。' },
-  { id: 'sample-reading', title: '從經文到生活', date: '2026-12-19T15:00', place: '臺北市（示範聚會點）', notes: '帶一段印象深刻的經文來交流。' },
-  { id: 'series-recap', title: '回顧這個月的同行', date: '2026-12-23T20:00', place: '線上團契', notes: '分享本月學到的一個行動。' },
-];
+import { login, request } from './api.js';
+
 const form = document.querySelector('#event-form');
 const status = document.querySelector('#event-status');
 const list = document.querySelector('#event-list');
@@ -17,14 +11,15 @@ const dialog = document.querySelector('#calendar-dialog');
 const calendarLink = document.querySelector('#calendar-download');
 const cancelJoin = document.querySelector('#calendar-cancel');
 const dateFormat = new Intl.DateTimeFormat('zh-TW', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Taipei' });
-let events = read(key, []);
-let editing;
+const reload = document.querySelector('#reload-events');
+const advanced = document.querySelector('#event-advanced');
+let events = [];
+let discussionRequest = 0;
 let reminder;
 let calendarUrl;
 
 function activityFor(event) {
-  const joined = event.id === 'series-main' && read('voyage-meeting-rsvp', false);
-  return read('voyage-event-participation-' + event.id, { joined, replies: [] });
+  return read('voyage-event-participation-' + event.id, { joined: false, replies: [] });
 }
 
 function storeActivity(event, activity, feedback, message) {
@@ -41,14 +36,16 @@ function calendarText(text) {
 
 function showCalendar(event, joinButton, justJoined) {
   reminder = { event, joinButton };
-  const start = new Date(event.date + ':00+08:00');
-  document.querySelector('#calendar-message').textContent = event.title + '・' + dateFormat.format(start) + '（台灣時間）';
+  const allDay = /^\d{4}-\d{2}-\d{2}$/.test(event.date);
+  const start = allDay ? null : new Date(event.date);
+  const date = allDay ? event.date : dateFormat.format(start) + '（台灣時間）';
+  document.querySelector('#calendar-message').textContent = event.title + '・' + date;
   cancelJoin.hidden = justJoined;
   const content = [
     'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//JoyJesus//Voyage//ZH', 'BEGIN:VEVENT',
     'UID:' + event.id + '@joyjesus.com', 'DTSTAMP:' + calendarDate(new Date()),
-    'DTSTART:' + calendarDate(start), 'SUMMARY:' + calendarText(event.title),
-    'LOCATION:' + calendarText(event.place), 'DESCRIPTION:' + calendarText(event.notes),
+    (allDay ? 'DTSTART;VALUE=DATE:' + event.date.replace(/-/g, '') : 'DTSTART:' + calendarDate(start)), 'SUMMARY:' + calendarText(event.title),
+    'LOCATION:' + calendarText(event.place || ''), 'DESCRIPTION:' + calendarText(event.note || ''),
     'END:VEVENT', 'END:VCALENDAR', '',
   ].map(foldCalendarLine).join('\r\n');
   if (calendarUrl) URL.revokeObjectURL(calendarUrl);
@@ -88,17 +85,21 @@ cancelJoin.addEventListener('click', () => {
 
 function renderCards() {
   list.replaceChildren();
-  const entries = [...events, ...samples].sort((first, second) => first.date.localeCompare(second.date));
+  const entries = events;
   for (const event of entries) {
     const card = node('article', '', 'card gathering-card');
-    const [, month, day] = event.date.slice(0, 10).split('-');
+    const taipeiDay = event.date.length === 10 ? event.date :
+      new Intl.DateTimeFormat('sv-SE', { dateStyle: 'short', timeZone: 'Asia/Taipei' }).format(new Date(event.date));
+    const [, month, day] = taipeiDay.split('-');
     const date = node('time', Number(month) + '/' + Number(day), 'gathering-date');
     date.dateTime = event.date;
     const content = node('div', '', 'gathering-content');
     const title = node('h2', event.title);
+    const header = node('div', '', 'gathering-card-heading');
+    header.append(title, node('span', event.region || '其他', 'event-region'));
     const actions = node('div', '', 'gathering-actions');
     const discuss = node('a', '討論', 'button secondary');
-    discuss.href = event.id === 'series-main' ? '#topic' : '#event-discussion/' + event.id;
+    discuss.href = '#event-discussion/' + event.id;
     const join = node('button', '', 'button secondary');
     join.type = 'button';
     updateJoinButton(join, activityFor(event).joined);
@@ -111,38 +112,97 @@ function renderCards() {
       showCalendar(event, join, !activity.joined);
     });
     actions.append(discuss, join);
-    content.append(title, actions);
+    content.append(header, actions);
     card.append(date, content);
     list.append(card);
   }
 }
 
-function startEdit(event) {
-  editing = event;
-  for (const key of ['title', 'date', 'place', 'notes']) form.elements[key].value = event[key];
-  form.querySelector('button').textContent = '儲存活動修改';
-  location.hash = '#start-event';
+async function loadEvents(fresh = false) {
+  reload.hidden = true;
+  meetingStatus.textContent = '正在載入 Notion 聚會…';
+  try {
+    const data = await request('/api/public/events', { fresh });
+    events = data.events.filter(event => event.date && Number.isFinite(Date.parse(event.date)));
+    renderCards();
+    const featured = events.find(event => event.featured) || events[0];
+    if (featured) {
+      const link = node('a', '近期聚會｜' + featured.title);
+      link.href = '#event-discussion/' + featured.id;
+      document.querySelector('#bulletin-event').replaceChildren(link);
+    }
+    meetingStatus.textContent = events.length ? '' : '目前沒有已排定的聚會。';
+  } catch (error) {
+    meetingStatus.textContent = error.message;
+    reload.hidden = false;
+  }
 }
 
-function renderDiscussion() {
+function safeLink(value) {
+  try {
+    const url = new URL(value);
+    if (['https:', 'http:'].includes(url.protocol)) return url.href;
+  } catch {}
+  return '';
+}
+
+function renderBlock(block) {
+  if (block.type === 'divider') return document.createElement('hr');
+  if (block.type === 'image' && safeLink(block.url)) {
+    const img = document.createElement('img');
+    img.src = safeLink(block.url);
+    img.alt = '';
+    img.className = 'event-image';
+    return img;
+  }
+  const tag = block.type?.startsWith('heading_') ? 'h2' : (block.type === 'quote' ? 'blockquote' : 'p');
+  const item = node(tag, block.text || '', 'post-text');
+  if (safeLink(block.link) && block.text) {
+    const link = node('a', block.text);
+    link.href = safeLink(block.link);
+    item.replaceChildren(link);
+  }
+  return item;
+}
+
+async function renderDiscussion() {
+  const serial = ++discussionRequest;
   if (!location.hash.startsWith('#event-discussion/')) return;
   const id = location.hash.slice('#event-discussion/'.length);
-  const event = [...events, ...samples].find(entry => entry.id === id);
   const heading = document.querySelector('#event-discussion-title');
-  heading.textContent = event?.title ?? '活動討論';
-  panel.replaceChildren();
-  if (!event) {
-    panel.append(node('p', '找不到這場聚會。'));
+  heading.textContent = events.find(entry => entry.id === id)?.title || '活動討論';
+  panel.replaceChildren(node('p', '載入團契內容中…'));
+  let event;
+  try {
+    event = await request('/api/event?id=' + encodeURIComponent(id), { auth: true });
+  } catch (error) {
+    if (serial !== discussionRequest) return;
+    panel.replaceChildren(node('p', error.message));
+    if (error.status === 401) {
+      const signIn = node('button', 'LINE 登入', 'button');
+      signIn.addEventListener('click', async () => {
+        try { if (await login()) renderDiscussion(); }
+        catch (failure) { panel.append(node('p', failure.message)); }
+      });
+      panel.append(signIn);
+    }
     return;
   }
+  if (serial !== discussionRequest) return;
+  heading.textContent = event.title;
+  panel.replaceChildren();
   const card = node('article', '', 'card');
-  card.append(node('p', event.place), node('p', event.notes, 'post-text'));
-  if (events.includes(event)) {
-    const edit = node('button', '編輯活動', 'button secondary');
-    edit.type = 'button';
-    edit.addEventListener('click', () => startEdit(event));
-    card.append(edit);
+  card.append(node('p', (event.date || '') + '・' + (event.region || '其他'), 'eyebrow'));
+  if (event.note) card.append(node('p', event.note.replace(/^【地區：[^】]+】/, ''), 'post-text'));
+  if (event.speaker) card.append(node('p', '主講｜' + event.speaker));
+  if (event.host) card.append(node('p', '主持｜' + event.host));
+  if (safeLink(event.link)) {
+    const link = node('a', '開啟聚會連結');
+    link.href = safeLink(event.link);
+    card.append(link);
   }
+  if (event.cover) card.append(renderBlock({ type: 'image', url: event.cover }));
+  card.append(...event.blocks.map(renderBlock));
   const replies = node('div', '');
   function drawReplies() {
     replies.replaceChildren(...activityFor(event).replies.map(message => node('p', message, 'reply')));
@@ -173,24 +233,41 @@ function renderDiscussion() {
   panel.append(card);
 }
 
-form.addEventListener('submit', event => {
+function updateMode() {
+  advanced.hidden = advanced.disabled = form.elements.mode.value !== 'advanced';
+}
+form.elements.mode.addEventListener('change', updateMode);
+form.addEventListener('submit', async event => {
   event.preventDefault();
+  const button = form.querySelector('button');
   const values = Object.fromEntries([...new FormData(form)].map(([key, value]) => [key, value.trim()]));
-  if (Object.values(values).some(value => !value)) {
-    status.textContent = '請填寫每項活動資料。';
-    return;
+  button.disabled = true;
+  status.textContent = '正在發佈到 Notion…';
+  try {
+    try { sessionStorage.setItem('voyage-event-form', JSON.stringify(values)); } catch {}
+    if (!await login()) return;
+    const entry = await request('/api/voyage/events', { auth: true, body: values });
+    status.textContent = '已發佈到 Notion。';
+    try { sessionStorage.removeItem('voyage-event-form'); } catch {}
+    form.reset();
+    updateMode();
+    location.hash = '#event-discussion/' + entry.id;
+    await loadEvents(true);
+  } catch (error) {
+    status.textContent = error.message;
+  } finally {
+    button.disabled = false;
   }
-  const entry = { id: editing?.id ?? crypto.randomUUID(), ...values };
-  const next = editing ? events.map(item => item.id === entry.id ? entry : item) : [entry, ...events];
-  if (!write(key, next, status, '活動已儲存（本機）。')) return;
-  events = next;
-  editing = undefined;
-  form.reset();
-  form.querySelector('button').textContent = '儲存活動';
-  renderCards();
-  location.hash = '#event-discussion/' + entry.id;
 });
 
+reload.addEventListener('click', () => loadEvents(true));
 window.addEventListener('hashchange', renderDiscussion);
-renderCards();
+try {
+  const draft = JSON.parse(sessionStorage.getItem('voyage-event-form'));
+  if (draft) for (const [name, value] of Object.entries(draft)) {
+    if (form.elements[name]) form.elements[name].value = value;
+  }
+} catch {}
+updateMode();
+loadEvents();
 renderDiscussion();

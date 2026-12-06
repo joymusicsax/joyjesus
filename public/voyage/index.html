@@ -17,7 +17,7 @@
   </header>
 
   <nav class="nav" aria-label="主要導覽">
-    <a href="#home">首頁</a><a href="#gatherings">聚會消息</a><a href="#boat">小船</a><a href="#gifts">船員甲板</a><a href="#member" aria-label="會員中心"><span id="nav-avatar" class="avatar" aria-hidden="true">我</span></a>
+    <a href="#home">首頁</a><a href="#gatherings">聚會消息</a><a href="#gifts">船員甲板</a><a href="#member" aria-label="會員中心"><span id="nav-avatar" class="avatar" aria-hidden="true">我</span></a>
   </nav>
 
   <main id="main">
@@ -25,8 +25,8 @@
       <h1 id="home-title" class="visually-hidden">首頁</h1>
       <aside class="card bulletin" aria-labelledby="bulletin-title">
         <h2 id="bulletin-title">公告欄</h2>
-        <p>本月主題｜在同行中學習彼此相愛（示範）</p>
-        <p>本場讀經｜路加福音 10:25–37・<a href="#topic">團契主題與討論</a></p>
+        <p id="bulletin-event"><a href="#gatherings">查看聚會消息</a></p>
+        <p><a href="#topic">團契主題預習與討論</a></p>
       </aside>
 
       <form class="card composer" id="feed-form">
@@ -152,8 +152,15 @@
       <h1 id="my-boat-title">我的小船</h1>
       <p id="boat-feed-description"></p>
       <div class="stack" id="boat-feed"></div>
-      <p><a href="#boat">前往小船入口</a></p>
-      <button class="button secondary" type="button" id="toggle-demo-boat">試看晨光小船的動態</button>
+      <div class="card" id="boat-account">
+        <div class="actions"><button class="button secondary" id="boat-login" type="button">LINE 登入／重新整理</button><a id="boat-line-entry" hidden>加入登船口 LINE 群組 →</a></div>
+        <p id="boat-account-status" role="status"></p>
+        <div class="actions">
+          <a href="#survey-small">填寫小船問卷</a><a href="#survey-big">填寫大船問卷</a>
+          <a href="#boat" id="take-boat-quiz" hidden>先做分船測驗</a>
+        </div>
+        <p id="survey-progress"></p>
+      </div>
     </section>
 
     <section id="mailbox" aria-labelledby="mailbox-title" hidden>
@@ -212,11 +219,20 @@
       <a href="#member">← 會員中心</a>
       <h1 id="new-event-title">發起活動</h1>
       <form class="card" id="event-form">
+        <label for="event-mode">發起方式</label><select id="event-mode" name="mode"><option value="simple">簡易版</option><option value="advanced">進階版</option></select>
+        <label for="event-region">地區標籤</label><select id="event-region" name="region" required><option value="">請選擇</option><option>北</option><option>中</option><option>南</option><option>東</option><option>線上</option><option>其他</option></select>
         <label for="event-title">活動名稱</label><input id="event-title" name="title" maxlength="80" required>
         <label for="event-date">日期與時間（台灣時間）</label><input id="event-date" name="date" type="datetime-local" required>
         <label for="event-place">地點或線上連結</label><input id="event-place" name="place" maxlength="300" required>
         <label for="event-notes">活動介紹</label><textarea id="event-notes" name="notes" maxlength="1500" rows="4" required></textarea>
-        <div class="actions"><button class="button" type="submit">儲存活動</button><a href="#gatherings">查看聚會消息</a></div>
+        <fieldset id="event-advanced" disabled hidden>
+          <legend>進階報名設定</legend>
+          <label for="event-registration">報名表連結（HTTPS）</label><input id="event-registration" name="registrationUrl" type="url" required>
+          <label for="event-deadline">報名截止（台灣時間）</label><input id="event-deadline" name="deadline" type="datetime-local">
+          <label for="event-capacity">人數上限</label><input id="event-capacity" name="capacity" type="number" min="1" max="10000">
+          <label for="event-registration-info">資格、費用或報名須知</label><textarea id="event-registration-info" name="registrationInfo" maxlength="1500" rows="4" required></textarea>
+        </fieldset>
+        <div class="actions"><button class="button" type="submit">發佈到團契資料</button><a href="#gatherings">查看聚會消息</a></div>
         <p id="event-status" role="status"></p>
       </form>
     </section>
@@ -259,9 +275,10 @@
 
     <section id="gatherings" aria-labelledby="gatherings-title" hidden>
       <h1 id="gatherings-title">聚會消息</h1>
-      <div class="gathering-toolbar"><p class="post-date">示範場次與你建立的活動</p><a href="#start-event">發起活動 →</a></div>
+      <div class="gathering-toolbar"><p class="post-date">團契近期活動</p><a href="#start-event">發起活動 →</a></div>
+      <button class="button secondary" id="reload-events" type="button" hidden>重新載入</button>
       <div id="event-list" class="gathering-list" tabindex="0" role="region" aria-label="聚會卡片，可向下捲動"></div>
-      <p id="meeting-status" class="visually-hidden" role="status"></p>
+      <p id="meeting-status" role="status"></p>
     </section>
 
     <section id="event-discussion" aria-labelledby="event-discussion-title" hidden>
@@ -271,25 +288,32 @@
     </section>
 
     <section id="boat" aria-labelledby="boat-title" hidden>
-      <h1 id="boat-title">小船</h1>
-      <div class="stack">
-        <form class="card" id="boat-quiz">
-          <h2>登船測驗</h2>
-          <label for="boat-interest">想和夥伴一起做什麼？</label>
-          <select id="boat-interest" name="interest" required>
-            <option value="">請選擇</option><option value="晨光小船">讀經、禱告和分享</option><option value="和平小船">籌備活動和服事</option>
-          </select>
-          <button class="button" type="submit">查看分流結果</button>
-        </form>
-        <article class="card" id="boat-result" hidden>
-          <h2>登船口</h2><p id="boat-result-name"></p>
-          <button class="button" type="button" id="board-boat">確認登船</button>
-        </article>
-        <article class="card" id="boat-membership" hidden>
-          <h2 id="boarded-boat"></h2><a href="#my-boat">查看我的小船 →</a>
-        </article>
-        <p id="boat-status" role="status"></p>
-      </div>
+      <a href="#my-boat">← 我的小船</a>
+      <h1 id="boat-title">分船測驗</h1>
+      <form class="card" id="boat-quiz">
+        <div id="boat-questions"></div>
+        <button class="button" type="submit">查看分流結果</button>
+      </form>
+      <form class="card" id="boat-result" hidden>
+        <h2 id="boat-result-name"></h2>
+        <label for="join-email">Email</label><input id="join-email" name="email" type="email" required>
+        <label for="join-place">居住地區</label><select id="join-place" name="place" required></select>
+        <div id="join-other" hidden><label for="join-place-other">國家或城市</label><input id="join-place-other" name="placeOther" maxlength="30"></div>
+        <button class="button" type="submit">確認登船</button>
+      </form>
+      <p id="boat-status" role="status"></p>
+    </section>
+
+    <section id="survey" aria-labelledby="survey-title" hidden>
+      <a href="#my-boat">← 我的小船</a>
+      <h1 id="survey-title">船員問卷</h1>
+      <p id="survey-intro"></p>
+      <p id="survey-status" role="status"></p>
+      <button class="button secondary" id="survey-login" type="button" hidden>LINE 登入</button>
+      <form class="card stack" id="survey-form" hidden>
+        <div id="survey-fields"></div>
+        <button class="button" type="submit">送出問卷</button>
+      </form>
     </section>
 
     <section id="gifts" aria-labelledby="gifts-title" hidden>

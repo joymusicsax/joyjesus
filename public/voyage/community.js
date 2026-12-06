@@ -63,7 +63,7 @@
   let savedDraft;
   let publishing = false;
   let selectedAudience = 'public';
-  let demoBoat = false;
+  let assignedBoat;
 
   function transact(mode, action) {
     return new Promise((resolve, reject) => {
@@ -166,20 +166,19 @@
   function renderBoatFeed() {
     const description = document.querySelector('#boat-feed-description');
     const list = document.querySelector('#boat-feed');
-    const boat = demoBoat ? '晨光小船' : profile.boat;
+    const boat = assignedBoat ?? '未登船';
     description.textContent = boat === '未登船'
       ? '你目前未登船。加入小船後，就能在這裡查看同船成員發布的內容。'
-      : boat + (demoBoat ? '（示範）' : '') + '・顯示同船成員的分享';
-    const members = new Set(crew.filter(member => member.boat === boat).map(member => member.nickname));
+      : boat + '・顯示同船成員的分享';
     const items = boat === '未登船' ? [] : allPosts().filter(post =>
-      post.demo ? members.has(post.author) : profile.boat === boat && post.audience !== 'friends');
+      !post.demo && post.boat === boat && post.audience !== 'friends');
     list.replaceChildren(...(items.length ? items.map(makePost) :
       (boat === '未登船' ? [] : [element('p', '目前沒有同船成員的分享。')])));
   }
 
-  document.querySelector('#toggle-demo-boat').addEventListener('click', event => {
-    demoBoat = !demoBoat;
-    event.currentTarget.textContent = demoBoat ? '結束示範' : '試看晨光小船的動態';
+  document.addEventListener('voyage-boat-loaded', event => {
+    assignedBoat = event.detail;
+    renderCrew();
     resetFeed(Math.max(displayed, pageSize));
   });
 
@@ -348,7 +347,7 @@
     const kind = feedForm.elements['post-kind'].value;
     const post = {
       id: crypto.randomUUID(), kind, body: kind === 'audio' ? '' : feedText.value.trim(),
-      author: profile.nickname || '我', timestamp: Date.now(), audience: selectedAudience,
+      author: profile.nickname || '我', boat: assignedBoat, timestamp: Date.now(), audience: selectedAudience,
       ...(kind === 'audio' ? { audio: currentAudio } : {}),
     };
     publishing = true;
@@ -441,11 +440,12 @@
   }
 
   function renderCrew() {
-    const sorted = [profile, ...crew].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+    const ownCard = { ...profile, boat: assignedBoat ?? '未登船' };
+    const sorted = [ownCard, ...crew].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
     for (const id of ['#crew-strip', '#crew-list']) {
       document.querySelector(id).replaceChildren(...sorted.map(crewCard));
     }
-    document.querySelector('#my-card').replaceChildren(crewCard(profile));
+    document.querySelector('#my-card').replaceChildren(crewCard(ownCard));
     paintAvatar(document.querySelector('#nav-avatar'), profile);
   }
 

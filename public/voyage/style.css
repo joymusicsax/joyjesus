@@ -141,3 +141,10 @@ audio { display: block; width: 100%; max-width: 26rem; margin-top: .65rem; }
 .gathering-actions { display: flex; gap: .45rem; margin-top: .22rem; }
 .gathering-actions .button { padding: .26rem .6rem; }
 .gathering-actions [aria-pressed="true"] { background: #e2eeea; }
+.gathering-card-heading { display: flex; align-items: center; gap: .45rem; }
+.event-region { flex: 0 0 auto; border-radius: .3rem; background: #e2eeea; color: var(--sea); padding: .05rem .35rem; font-size: .85rem; }
+.event-image { display: block; width: 100%; height: auto; margin-block: .6rem; border-radius: .55rem; }
+.survey-question { min-width: 0; border: 0; padding: .55rem 0; margin: .5rem 0; }
+.survey-question legend { font-weight: 700; }
+.survey-question input:not([type="radio"]):not([type="checkbox"]), .survey-question textarea { width: 100%; }
+#event-advanced { margin-top: .75rem; border: 1px solid var(--line); border-radius: .55rem; }

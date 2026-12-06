@@ -55,3 +55,12 @@ flowchart TB
 「我的小船」在原型依目前的小船篩選動態時報，排除私人貼文。站內信箱透過可切換的示範帳號試用雙向邀請與收發信。正式版應在後端依小船或內容權限查詢貼文，並以登入成員識別好友關係、驗證接受邀請的身分，以及限制信件查詢為其寄件人或收件人。
 
 用戶端模組位於 `public/voyage/modules/`，包含登船與分流、課程及五關任務、聚會舉手與活動管理。動態、代禱與名冊由 `community.js` 提供，主題討論與導覽由 `app.js` 提供，好友及站內信由 `mailbox.js` 提供。原型模組資料採本機儲存，正式教案、課程內容、Zoom 連結及跨帳號權限需在正式環境配置。
+
+
+## Notion 聚會與 LINE 登入
+
+- Cloudflare Pages 需設定 `VOYAGE_LIFF_ID`。在 LINE Developers 為新版設定 LIFF Endpoint，指向正式 Cloudflare 網域的 `/voyage/`，啟用 `openid` 和 `profile`。把相應 Channel ID 加入現有的 `LINE_CHANNEL_ID`。
+- 現有 `NOTION_TOKEN` 對「團契內容」需有讀取及新增權限。聚會卡片沿用 `/api/public/events`，以 Notion 的 `Created` 作為日期。詳情從 `/api/event` 取得欄位與頁面區塊，沿用 LINE 登入限制。
+- 地區優先讀 Notion「地區」，其次用新版寫入「備註」的地區標記，再依聚會形式或縣市文字判斷。發起活動時，進階報名表、資格或費用、名額及截止時間寫入 Notion 頁面內容。實際進階報名走發起人提供的表單。
+- 新版用既有 `/api/me`、`/api/survey`、`/api/join`。分船結果從成員名冊讀取，登船口連結沿用現有設定。兩份問卷的題目由現有程式提供，作答寫入 Notion。大船問卷維持既有圈層限制。
+- Cloud 靜態預覽只提供前端。正式讀寫需要部署 Pages Functions 及設定 LIFF 與 Notion；切勿把 Notion Token 放到前端。
