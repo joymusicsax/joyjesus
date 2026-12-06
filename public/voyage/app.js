@@ -6,22 +6,16 @@ const reflection = document.querySelector('#reflection');
 const threads = document.querySelector('#threads');
 const draftPreview = document.querySelector('#draft-preview');
 const status = document.querySelector('#status');
-const example = {
-  kind: 'question',
-  text: '如果我們看見有人需要幫助，卻不知道怎麼開口，可以先做什麼？',
-  replies: ['我想先問對方現在最需要的是什麼。'],
-  example: true,
-};
 const state = loadState();
 
 function loadState() {
   try {
     const saved = JSON.parse(localStorage.getItem(storageKey));
-    if (saved && Array.isArray(saved.posts) && saved.draft) return saved;
+    if (saved && Array.isArray(saved.posts) && saved.draft) return { ...saved, posts: saved.posts.filter(post => !post.example) };
   } catch {
-    // The demo also works for the current visit when storage is unavailable.
+    // Private notes are optional when browser storage is unavailable.
   }
-  return { draft: { kind: 'reflection', text: '' }, posts: [example] };
+  return { draft: { kind: 'reflection', text: '' }, posts: [] };
 }
 
 function announce(message) {
@@ -102,20 +96,11 @@ function renderThreads() {
     const label = document.createElement('p');
     label.className = 'eyebrow';
     const type = post.kind === 'question' ? '討論問題' : '預習反思';
-    label.textContent = post.example ? '示範貼文・' + type : '我的貼文・' + type;
+    label.textContent = type;
     const text = document.createElement('p');
     text.className = 'post-text';
     text.textContent = post.text;
     article.append(label, text);
-    if (post.example) {
-      const recap = document.createElement('details');
-      const title = document.createElement('summary');
-      title.textContent = '示範會後摘要';
-      const description = document.createElement('p');
-      description.textContent = '可以先聽對方說，也可以問一件具體的小事是否需要幫忙。歡迎接著分享你試過的方法。';
-      recap.append(title, description);
-      article.append(recap);
-    }
     for (const message of post.replies) {
       const reply = document.createElement('p');
       reply.className = 'reply';
@@ -168,7 +153,7 @@ form.addEventListener('submit', event => {
   }
   reflection.value = '';
   renderThreads();
-  persist('已加入示範討論，可在下方查看。');
+  persist('已儲存預習筆記，可在下方查看。');
 });
 
 window.addEventListener('hashchange', () => showView(true));

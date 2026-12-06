@@ -1,9 +1,15 @@
 // GET /api/public/events — 近期聚會（官網「近期活動」與 LIFF「聚會消息」共用）
 import { DB, queryAll, P, id, handle, json, todayTW } from '../../../lib/notion.js';
 
-import { eventRegion } from '../../../lib/voyage-events.js';
+import { eventRegion, inferEventRegion } from '../../../lib/voyage-events.js';
 
-export const onRequestGet = handle(async ({ env }) => {
+import { readLegacyPublic } from '../../../lib/voyage-public.js';
+
+export const onRequestGet = handle(async ({ env, request }) => {
+  const legacy = await readLegacyPublic(env, request, 'events');
+  if (legacy) return json({ events: legacy.events.map(event => ({
+    ...event, region: event.region || inferEventRegion(event.kind, event.note || ''),
+  })) }, 200, 120);
   const rows = await queryAll(env, DB.events, {
     filter: {
       and: [

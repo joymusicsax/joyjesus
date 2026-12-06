@@ -1,4 +1,5 @@
 import { node } from './state.js';
+import { regions } from './places.js';
 import { login, request } from './api.js';
 
 const account = document.querySelector('#boat-account-status');
@@ -131,7 +132,7 @@ surveyForm.addEventListener('submit', async event => {
   }
 });
 
-const regions = ['台北市', '新北市', '基隆市', '桃園市', '新竹市', '新竹縣', '宜蘭縣', '苗栗縣', '台中市', '彰化縣', '南投縣', '雲林縣', '嘉義市', '嘉義縣', '台南市', '高雄市', '屏東縣', '花蓮縣', '台東縣', '澎湖縣', '金門縣', '連江縣', '馬來西亞', '香港', '新加坡', '中國', '澳洲', '美國', '加拿大', '其他'];
+
 const place = result.elements.place;
 for (const name of regions) place.add(new Option(name, name));
 place.addEventListener('change', () => {

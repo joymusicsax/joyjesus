@@ -132,6 +132,9 @@ async function loadEvents(fresh = false) {
       const link = iconLink('查看聚會：' + featured.title, 'calendar');
       link.href = '#event-discussion/' + featured.id;
       document.querySelector('#bulletin-event').replaceChildren(node('span', '近期聚會｜' + featured.title), link);
+      const topic = iconLink('開啟場次內容：' + featured.title, 'discussion');
+      topic.href = link.getAttribute('href');
+      document.querySelector('#topic-source').replaceChildren(node('h2', featured.title), topic);
     }
     meetingStatus.textContent = events.length ? '' : '目前沒有已排定的聚會。';
   } catch (error) {

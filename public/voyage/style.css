@@ -107,7 +107,6 @@ audio { display: block; width: 100%; max-width: 26rem; margin-top: .65rem; }
 .mail-list li { display: flex; align-items: center; justify-content: space-between; gap: .5rem; flex-wrap: wrap; }
 .mail-list details { border-top: 1px solid var(--line); padding-top: .5rem; }
 #mail-form button { margin-top: .65rem; }
-#toggle-demo-boat { margin-top: .5rem; }
 #boat-feed { margin-block: .65rem; }
 
 .compose-heading { display: flex; justify-content: space-between; align-items: center; gap: .5rem; }

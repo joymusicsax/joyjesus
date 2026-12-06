@@ -1,7 +1,11 @@
 // GET /api/public/content — 小船、出航小隊、漂流瓶祝福（公開內容，不需登入）
 import { DB, queryAll, P, id, handle, json } from '../../../lib/notion.js';
 
-export const onRequestGet = handle(async ({ env }) => {
+import { readLegacyPublic } from '../../../lib/voyage-public.js';
+
+export const onRequestGet = handle(async ({ env, request }) => {
+  const legacy = await readLegacyPublic(env, request, 'content');
+  if (legacy) return json(legacy, 200, 120);
   const [boats, teams, blessings] = await Promise.all([
     queryAll(env, DB.boats, {
       filter: { property: '航行狀態', select: { equals: '航行中' } },

@@ -1,49 +1,17 @@
 import { login, request } from './api.js';
-import { node, read, write } from './state.js';
+import { node } from './state.js';
 import { iconLink } from './icons.js';
 
 const list = document.querySelector('#task-list');
 const progress = document.querySelector('#task-progress');
 const loginButton = document.querySelector('#task-login');
-const actionKey = 'voyage-observed-actions';
 const levels = ['初次登船', '開始同行', '參與團契', '操練恩賜', '一起帶領'];
-const examples = [
-  [
-    ['寫下你的自我介紹', '#member', () => Boolean(read('joyjesus-voyage-profile', {}).intro?.trim())],
-    ['為一位夥伴禱告', '#prayer-board', () => observed('prayed')],
-  ],
-  [
-    ['完成小船探索問卷', '#survey-small'],
-    ['分享一則靈修亮光', '#home', () => observed('shared-light')],
-  ],
-  [
-    ['預習本場經文並提出問題', '#topic', () =>
-      Boolean(read('joyjesus-voyage-demo-v1', {}).posts?.some(post => !post.example && post.kind === 'question'))],
-    ['參與一場線上聚會', '#gatherings'],
-  ],
-  [
-    ['發佈一段祝福禱告', '#prayer-board', () => observed('published-prayer')],
-    ['在團契中分享一段見證', '#gatherings'],
-  ],
-  [
-    ['與同工共同帶領一個環節', '#gatherings'],
-    ['發起並完成一場同行活動', '#start-event'],
-  ],
-];
 const checkRoutes = {
   '小船問卷': '#survey-small', '大船問卷': '#survey-big',
   '為你禱告': '#prayer-board', '甲板回應': '#prayer-board',
   '舉手參加': '#gatherings',
 };
 let official;
-
-function observed(action) {
-  return read(actionKey, []).includes(action);
-}
-
-document.addEventListener('voyage-preview-action', event => {
-  if (!observed(event.detail)) write(actionKey, [...read(actionKey, []), event.detail]);
-});
 
 function taskRow(name, state, route) {
   const row = node('li', '', 'task-row');
@@ -90,14 +58,16 @@ function writtenTask(task, row) {
 function render() {
   const open = new Set([...list.querySelectorAll('details[open]')].map(section => section.dataset.level));
   list.replaceChildren();
+  if (!official) {
+    progress.textContent = '請用 LINE 登入查看正式任務及進度。';
+    return;
+  }
   let total = 0;
   let done = 0;
-  const source = official ? levels.map(() => []) : examples;
-  if (official) {
-    for (const task of official) {
+  const source = levels.map(() => []);
+  for (const task of official) {
       const stage = Number(String(task.stage || '').match(/[1-5]/)?.[0]) || 1;
-      source[stage - 1].push(task);
-    }
+    source[stage - 1].push(task);
   }
   source.forEach((tasks, index) => {
     const level = node('details', '');
@@ -106,14 +76,14 @@ function render() {
     level.append(node('summary', '第 ' + (index + 1) + ' 關｜' + levels[index]));
     const rows = node('ul', '', 'task-rows');
     for (const task of tasks) {
-      const [name, route, proof] = official ? [task.name, checkRoutes[task.check], () => task.done > 0] : task;
-      const complete = Boolean(proof?.());
+      const { name } = task;
+      const route = checkRoutes[task.check];
+      const complete = task.done > 0;
       if (!task.locked) {
         total++;
         if (complete) done++;
       }
-      const state = complete ? '已完成' : task.locked ? '待解鎖' : task.pending ? '待確認' :
-        (!official && !proof ? '待正式紀錄' : '未完成');
+      const state = complete ? '已完成' : task.locked ? '待解鎖' : task.pending ? '待確認' : '未完成';
       const row = taskRow(name, state, complete || task.locked || task.pending ? undefined : route);
       if (official && !complete && !task.locked && !task.pending && task.check === '文字送出') writtenTask(task, row);
       rows.append(row);
@@ -121,7 +91,7 @@ function render() {
     level.append(tasks.length ? rows : node('p', '這一關目前沒有開放的任務。'));
     list.append(level);
   });
-  progress.textContent = '已完成 ' + done + '／' + total + ' 項' + (official ? '（正式任務）' : '（本機操作預覽）');
+  progress.textContent = '已完成 ' + done + '／' + total + ' 項';
 }
 
 async function refreshOfficial() {

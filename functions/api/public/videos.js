@@ -2,7 +2,11 @@
 import { handle, json } from '../../../lib/notion.js';
 import { allVideos, sortVideos, syncPlaylist } from '../../../lib/videos.js';
 
-export const onRequestGet = handle(async ({ env, waitUntil }) => {
+import { readLegacyPublic } from '../../../lib/voyage-public.js';
+
+export const onRequestGet = handle(async ({ env, request, waitUntil }) => {
+  const legacy = await readLegacyPublic(env, request, 'videos');
+  if (legacy) return json(legacy, 200, 120);
   // 有人開影片頁時，順便（最多每 30 分鐘一次）把 YouTube 播放清單的新影片同步進 Notion；新影片預設不顯示
   try {
     const cache = globalThis.caches && caches.default, key = new Request('https://joyjesus.com/__video_sync');

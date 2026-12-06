@@ -13,7 +13,6 @@ let data;
 let crew = [];
 let pending = [];
 let series = [];
-let demo = false;
 
 function button(label, handler) {
   const element = node('button', label, 'button secondary');
@@ -113,20 +112,12 @@ seriesForm.addEventListener('submit', async event => {
   const submit = seriesForm.querySelector('[type="submit"]');
   submit.disabled = true;
   try {
-    if (demo) {
-      if (entry.current) series.forEach(item => { item.current = false; });
-      entry.id ||= crypto.randomUUID();
-      series = [entry, ...series.filter(item => item.id !== entry.id)];
-    } else {
-      const saved = await request('/api/series/admin', { auth: true, body: entry });
-      entry.id = saved.id;
-      seriesForm.elements.id.value = saved.id;
-      series = (await request('/api/series/admin', { auth: true })).series;
-    }
-    seriesForm.elements.id.value = entry.id;
+    const saved = await request('/api/series/admin', { auth: true, body: entry });
+    seriesForm.elements.id.value = saved.id;
+    series = (await request('/api/series/admin', { auth: true })).series;
     drawSeries();
     drawSummary();
-    seriesStatus.textContent = demo ? '示範系列已儲存於本次預覽。' : '系列已儲存至 Notion。';
+    seriesStatus.textContent = '系列已儲存至 Notion。';
   } catch (error) {
     seriesStatus.textContent = error.message;
   } finally {
@@ -137,7 +128,7 @@ seriesForm.addEventListener('submit', async event => {
 async function confirm(record, action, actions) {
   for (const control of actions.children) control.disabled = true;
   try {
-    if (!demo) await request('/api/confirm', { auth: true, body: { logId: record.id, action } });
+    await request('/api/confirm', { auth: true, body: { logId: record.id, action } });
     pending = pending.filter(item => item.id !== record.id);
     drawPending();
     drawSummary();
@@ -164,10 +155,6 @@ function drawPending() {
 const surveyDate = new Intl.DateTimeFormat('zh-TW', {
   dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Taipei',
 });
-const demoSubmissions = [
-  { type: '小船問卷', submittedAt: '2026-12-02T20:35:00+08:00', full: '我想認識願意一起讀經的夥伴。\n這個月想為一位夥伴代禱。' },
-];
-
 function drawSubmissions(container, submissions) {
   container.replaceChildren();
   const types = [...new Set(['小船問卷', '大船問卷', ...submissions.map(entry => entry.type || '其他問卷')])];
@@ -208,8 +195,7 @@ function memberCard(member) {
     loading = true;
     content.replaceChildren(node('p', '正在讀取填表資料…'));
     try {
-      const { submissions } = demo ? { submissions: member.submissions || [] } :
-        await request('/api/voyage/admin/crew?member=' + encodeURIComponent(member.id), { auth: true });
+      const { submissions } = await request('/api/voyage/admin/crew?member=' + encodeURIComponent(member.id), { auth: true });
       if (!details.isConnected) return;
       drawSubmissions(content, submissions);
       loaded = true;
@@ -244,7 +230,7 @@ function drawCrews() {
 function drawEvents() {
   const list = document.querySelector('#managed-events');
   list.replaceChildren();
-  if (!data.ownerEnabled && !demo) list.append(node('p', 'Notion 尚未啟用活動發起人欄位。'));
+  if (!data.ownerEnabled) list.append(node('p', 'Notion 尚未啟用活動發起人欄位。'));
   if (!data.events.length) list.append(node('p', '目前沒有可管理的活動。'));
   for (const event of data.events) {
     const card = node('details', '', 'card');
@@ -265,11 +251,9 @@ function drawEvents() {
     const submit = node('button', '儲存活動', 'button');
     submit.type = 'submit';
     actions.append(submit);
-    if (!demo) {
-      const discussion = node('a', '開啟活動討論頁');
-      discussion.href = '../#event-discussion/' + encodeURIComponent(event.id);
-      actions.append(discussion);
-    }
+    const discussion = node('a', '開啟活動討論頁');
+    discussion.href = '../#event-discussion/' + encodeURIComponent(event.id);
+    actions.append(discussion);
     const feedback = node('p', '');
     feedback.setAttribute('role', 'status');
     form.append(title, note, actions, feedback);
@@ -279,10 +263,10 @@ function drawEvents() {
       submit.disabled = true;
       try {
         const body = { id: event.id, title: name.value.trim(), announcement: announcement.value.trim() };
-        if (!demo) await request('/api/voyage/admin/workspace', { auth: true, body });
+        await request('/api/voyage/admin/workspace', { auth: true, body });
         summary.textContent = event.title = body.title;
         announcement.value = '';
-        feedback.textContent = demo ? '示範活動已更新於本次預覽。' : '活動已更新至 Notion。';
+        feedback.textContent = '活動已更新至 Notion。';
       } catch (error) {
         feedback.textContent = error.message;
       } finally {
@@ -297,9 +281,7 @@ function drawEvents() {
 function render() {
   workspace.hidden = false;
   const roles = [data.supervisor && '總管', data.captain && '小組長', data.events.length > 0 && !data.supervisor && '活動發起人'].filter(Boolean);
-  document.querySelector('#admin-context').textContent = demo
-    ? '示範工作區｜操作只保留在本次預覽。'
-    : [data.name, ...roles].filter(Boolean).join('・');
+  document.querySelector('#admin-context').textContent = [data.name, ...roles].filter(Boolean).join('・');
   for (const link of navigation) {
     const hash = link.hash;
     link.hidden = (hash === '#series' && !data.supervisor) ||
@@ -314,7 +296,7 @@ function render() {
   pickSection();
 }
 
-async function loadWorkspace({ initial = false } = {}) {
+async function loadWorkspace() {
   workspace.hidden = true;
   const next = await request('/api/voyage/admin/workspace', { auth: true });
   const canManageCrew = next.captain || next.supervisor;
@@ -323,12 +305,10 @@ async function loadWorkspace({ initial = false } = {}) {
     next.supervisor ? request('/api/series/admin', { auth: true }) : {},
     canManageCrew ? request('/api/voyage/admin/crew', { auth: true }) : {},
   ]);
-  if (initial && demo) return;
   data = next;
   crew = roster.members || [];
   pending = memberData.pending || [];
   series = seriesData.series || [];
-  demo = false;
   render();
 }
 
@@ -346,23 +326,6 @@ document.querySelector('#admin-login').addEventListener('click', async event => 
     control.disabled = false;
   }
 });
-document.querySelector('#admin-demo').addEventListener('click', () => {
-  demo = true;
-  data = {
-    supervisor: true, captain: true, ownerEnabled: true,
-    boats: [{ id: 'demo-boat', name: '恩典漂漂船' }],
-    events: [{ id: 'demo-event', title: '週末小船交流', date: '2026-12-12', region: '北' }],
-  };
-  crew = [
-    { id: 'demo-en', name: '小恩', boatId: 'demo-boat', status: '待船長聯繫', submissions: demoSubmissions },
-    { id: 'demo-ho', name: '阿和', boatId: 'demo-boat' },
-  ];
-  pending = [{ id: 'demo-log', name: '小恩', quest: '團契出席' }];
-  series = [{ id: 'demo-series', name: '在同行中學習彼此相愛', current: true,
-    weeks: [{ date: '2026-12-09', topic: '聽見彼此的需要' }] }];
-  status.textContent = '';
-  render();
-});
 document.querySelector('#new-series').addEventListener('click', () => setSeries());
 window.addEventListener('hashchange', pickSection);
-loadWorkspace({ initial: true }).catch(() => {});
+loadWorkspace().catch(error => { status.textContent = error.message; });

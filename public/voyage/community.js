@@ -1,3 +1,6 @@
+import { login, request } from './modules/api.js';
+import { regions } from './modules/places.js';
+
 (() => {
   const feedForm = document.querySelector('#feed-form');
   const feedText = document.querySelector('#feed-text');
@@ -26,32 +29,10 @@
   const dateFormat = new Intl.DateTimeFormat('zh-TW', { dateStyle: 'medium', timeStyle: 'short' });
   const lifetime = 72 * 60 * 60 * 1000;
   const pageSize = 10;
-  const exampleTime = Date.now();
   const kinds = { light: '📝 亮光分享', audio: '✝️ 禱告錄音', prayer: '🙏 請求代禱' };
-  const crew = [
-    { nickname: '小恩', city: '臺北市', interests: '讀經、登山', recent: '和小船一起讀完路加福音第十章。', boat: '晨光小船', points: 120, badges: '關懷者' },
-    { nickname: '阿和', city: '臺中市', interests: '木工、攝影', recent: '和夥伴一起準備上週聚會。', boat: '和平小船', points: 85, badges: '動員者' },
-    { nickname: '小滿', city: '高雄市', interests: '音樂、手作', recent: '為小組錄了一段禱告。', boat: '晨光小船', points: 60, badges: '代禱者' },
-    { nickname: '以樂', city: '臺南市', interests: '閱讀、散步', recent: '第一次參加線上團契。', boat: '未登船', points: 10, badges: '尚無徽章' },
-  ].map((member, index) => ({ ...member, updatedAt: exampleTime - (index + 1) * 86400000 }));
-  const examples = [
-    ['light', '小恩', '讀到撒馬利亞人的故事，我想到可以先問對方需要什麼，再決定怎麼幫忙。'],
-    ['prayer', '小滿', '這週有一次重要的面談，想請大家為我能平靜表達代禱。'],
-    ['light', '阿和', '謝謝昨晚一起準備聚會的夥伴，有人留下來陪我收拾，我很感動。'],
-    ['light', '以樂', '今天讀經時把最有感的一句寫下來，晚上再看一次，有了新的想法。'],
-    ['prayer', '小恩', '想為正在照顧家人的朋友代禱，求他也能找到休息的時間。'],
-    ['light', '小滿', '小組裡有人願意耐心聽完我的問題，我想把這份耐心也給別人。'],
-    ['light', '阿和', '這次預習讓我注意到，撒馬利亞人除了停下，也安排了後續照顧。'],
-    ['prayer', '以樂', '下週第一次參與服事，求我能安心和夥伴配搭。'],
-    ['light', '小恩', '原來一起讀經，可以從分享自己還不懂的地方開始。'],
-    ['light', '小滿', '今天打電話問候一位久未見面的朋友，謝謝有機會重新聯絡。'],
-    ['prayer', '阿和', '請為新的小船聚會代禱，讓第一次來的人能自在地加入。'],
-    ['light', '以樂', '聚會後把大家的提問再看一遍，發現有人也在想和我一樣的事。'],
-  ].map(([kind, author, body], index) => ({
-    id: 'demo-' + index, kind, author, body, timestamp: exampleTime - (index + 1) * 3600000, demo: true,
-  }));
+  let crew = [];
   let posts = [];
-  let profile = readProfile();
+  let profile;
   let displayed = 0;
   let urls = [];
   let recorder;
@@ -91,7 +72,7 @@
   }
 
   function allPosts() {
-    return [...posts.filter(post => post.audience !== 'private'), ...examples].sort((first, second) => second.timestamp - first.timestamp);
+    return posts.filter(post => post.audience !== 'private').sort((first, second) => second.timestamp - first.timestamp);
   }
 
   function makePost(post) {
@@ -100,7 +81,7 @@
     const time = element('time', dateFormat.format(post.timestamp), 'post-date');
     time.dateTime = new Date(post.timestamp).toISOString();
     const audienceLabel = { private: '・僅限自己', friends: '・限好友' }[post.audience] ?? '';
-    article.append(element('p', kinds[post.kind] + audienceLabel, 'eyebrow'), element('h3', post.author + (post.demo ? '（示範）' : '')), time);
+    article.append(element('p', kinds[post.kind] + audienceLabel, 'eyebrow'), element('h3', post.author), time);
     if (post.body) article.append(element('p', post.body, 'post-text'));
     if (post.audio) {
       const player = document.createElement('audio');
@@ -127,6 +108,7 @@
     urls = [];
     displayed = 0;
     appendPage(limit);
+    if (!displayed) feedList.append(element('p', '目前沒有動態。'));
     renderBoatFeed();
     const prayers = document.querySelector('#prayer-feed');
     const prayerPosts = allPosts().filter(post => post.kind !== 'light' && post.audience !== 'friends');
@@ -146,7 +128,6 @@
           localStorage.setItem(key, 'yes');
           response.textContent = '已代禱';
           response.disabled = true;
-          if (post.demo) document.dispatchEvent(new CustomEvent('voyage-preview-action', { detail: 'prayed' }));
         } catch {
           response.textContent = '無法儲存，請重試';
         }
@@ -172,7 +153,7 @@
       ? '你目前未登船。加入小船後，就能在這裡查看同船成員發布的內容。'
       : boat + '・顯示同船成員的分享';
     const items = boat === '未登船' ? [] : allPosts().filter(post =>
-      !post.demo && post.boat === boat && post.audience !== 'friends');
+      post.boat === boat && post.audience !== 'friends');
     list.replaceChildren(...(items.length ? items.map(makePost) :
       (boat === '未登船' ? [] : [element('p', '目前沒有同船成員的分享。')])));
   }
@@ -238,7 +219,7 @@
     const token = feedText.value.slice(0, position).match(/(?:^|[\s（(])([@#])([^\s@#]*)$/u);
     if (token) {
       const [, prefix, query] = token;
-      const values = prefix === '@' ? [...crew.map(member => member.nickname), profile.nickname] :
+      const values = prefix === '@' ? [...new Set(crew.map(member => member.nickname))] :
         ['每日亮光', '團契預習', '代禱', '同行'];
       for (const name of values.filter(value => value && value.includes(query)).slice(0, 5)) {
         const option = element('button', prefix + name, 'button secondary');
@@ -348,7 +329,7 @@
     const kind = feedForm.elements['post-kind'].value;
     const post = {
       id: crypto.randomUUID(), kind, body: kind === 'audio' ? '' : feedText.value.trim(),
-      author: profile.nickname || '我', boat: assignedBoat, timestamp: Date.now(), audience: selectedAudience,
+      author: profile?.nickname || '我的本機筆記', boat: assignedBoat, timestamp: Date.now(), audience: selectedAudience,
       ...(kind === 'audio' ? { audio: currentAudio } : {}),
     };
     publishing = true;
@@ -364,15 +345,10 @@
       });
       savedDraft = undefined;
       posts.push(post);
-      if (post.audience !== 'private' && ['light', 'audio'].includes(post.kind)) {
-        document.dispatchEvent(new CustomEvent('voyage-preview-action', {
-          detail: post.kind === 'light' ? 'shared-light' : 'published-prayer',
-        }));
-      }
       collapseComposer();
       resetFeed();
       await purgeExpired();
-      feedStatus.textContent = post.audience === 'friends' ? '已發佈為限好友貼文（本機預覽）。' : '已發佈至此瀏覽器的動態時報。';
+      feedStatus.textContent = post.audience === 'friends' ? '此貼文已儲存在此瀏覽器，尚未同步給好友。' : '已發佈至此瀏覽器的動態時報。';
     } catch {
       recovery.hidden = false;
       feedStatus.textContent = '發佈失敗。內容已保留，可以重新發佈或儲存草稿。';
@@ -380,15 +356,6 @@
       publishing = false;
       progress.hidden = true;
       updateComposer();
-    }
-  }
-
-  function readProfile() {
-    const defaults = { nickname: '', city: '', interests: '', recent: '', intro: '', boat: '未登船', points: 0, badges: '尚無徽章' };
-    try {
-      return { ...defaults, ...JSON.parse(localStorage.getItem('joyjesus-voyage-profile')) };
-    } catch {
-      return defaults;
     }
   }
 
@@ -400,8 +367,7 @@
     dialog.append(title);
     const details = element('dl', '');
     for (const [label, value] of [
-      ['居住城市', member.city], ['興趣', member.interests], ['最近事蹟', member.recent],
-      ['所屬小船', member.boat], ['累積積分', String(member.points)], ['徽章', member.badges],
+      ['居住地區', member.city], ['所屬小船', member.boat], ['自我介紹', member.intro || (member.hidden ? '依本人隱私設定隱藏' : '')], ['徽章', member.badges],
     ]) {
       details.append(element('dt', label), element('dd', value || '尚未填寫'));
     }
@@ -434,65 +400,108 @@
     avatar.setAttribute('aria-hidden', 'true');
     paintAvatar(avatar, member);
     const left = element('span', '', 'crew-left');
-    left.append(avatar, element('span', member.points + ' 分', 'crew-meta'), element('span', member.badges, 'crew-meta'));
+    left.append(avatar);
+    if (member.badges) left.append(element('span', member.badges, 'crew-meta'));
     const info = element('span', '', 'crew-info');
     info.append(element('strong', member.nickname || '我的名片'));
-    info.append(element('span', (member.city || '城市未填寫') + '・' + member.boat, 'crew-meta'));
-    info.append(element('span', '興趣｜' + (member.interests || '尚未填寫'), 'crew-description'));
-    info.append(element('span', '最近事蹟｜' + (member.recent || '尚未填寫'), 'crew-description'));
+    info.append(element('span', [member.city, member.boat].filter(Boolean).join('・'), 'crew-meta'));
+    if (member.intro) info.append(element('span', member.intro, 'crew-description'));
     card.append(left, info);
     card.addEventListener('click', () => openProfile(member, card));
     return card;
   }
 
+  const profileStatus = document.querySelector('#member-profile-status');
+  const crewStatus = document.querySelector('#crew-load-status');
+  const profilePlace = profileForm.elements.place;
+  const editor = document.querySelector('#profile-editor');
+  for (const name of ['選擇地區', ...regions]) profilePlace.add(new Option(name, name === '選擇地區' ? '' : name));
+
+  function updatePlace() {
+    const isOther = profilePlace.value === '其他';
+    document.querySelector('#profile-other').hidden = !isOther;
+    profileForm.elements.placeOther.required = isOther;
+  }
+
   function renderCrew() {
-    const ownCard = { ...profile, boat: assignedBoat ?? '未登船' };
-    const sorted = [ownCard, ...crew].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
     for (const id of ['#crew-strip', '#crew-list']) {
-      document.querySelector(id).replaceChildren(...sorted.map(crewCard));
+      document.querySelector(id).replaceChildren(...crew.map(crewCard));
     }
-    document.querySelector('#my-card').replaceChildren(crewCard(ownCard));
+    const myCard = document.querySelector('#my-card');
     const navAvatar = document.querySelector('#nav-avatar');
-    if (profile.avatar) paintAvatar(navAvatar, profile);
+    myCard.replaceChildren(...(profile ? [crewCard(profile)] : []));
+    if (profile) paintAvatar(navAvatar, profile);
     else navAvatar.replaceChildren(document.querySelector('#nav-avatar-default').content.cloneNode(true));
   }
 
-  for (const key of ['nickname', 'city', 'interests', 'recent', 'intro']) profileForm.elements[key].value = profile[key];
+  let loadingDirectory;
+  async function loadDirectory() {
+    if (loadingDirectory) return loadingDirectory;
+    loadingDirectory = (async () => {
+      try {
+        const [{ intros }, data] = await Promise.all([
+          request('/api/intro', { auth: true }),
+          request('/api/me', { auth: true }),
+        ]);
+        const badges = [...new Set((data.badges || []).filter(badge => badge.done).map(badge => badge.name))].join('、');
+        crew = intros.map(entry => ({
+          nickname: entry.name, city: entry.region, intro: entry.intro, boat: entry.boat,
+          hidden: entry.hidden, scope: entry.scope, mine: entry.mine, badges: entry.mine ? badges : '',
+        }));
+        profile = crew.find(member => member.mine);
+        assignedBoat = data.boat?.name || undefined;
+        if (profile) {
+          profileForm.elements.nick.value = profile.nickname;
+          profileForm.elements.intro.value = profile.intro;
+          profileForm.elements.scope.value = profile.scope || '只給船長';
+          profilePlace.value = regions.includes(profile.city) ? profile.city : (profile.city ? '其他' : '');
+          profileForm.elements.placeOther.value = profilePlace.value === '其他' ? profile.city : '';
+          updatePlace();
+        }
+        editor.hidden = !profile;
+        profileStatus.textContent = profile ? '' : '目前沒有可讀取的個人名片。';
+        crewStatus.textContent = crew.length ? '' : '目前沒有可顯示的船員。';
+        renderCrew();
+        renderBoatFeed();
+      } finally {
+        loadingDirectory = undefined;
+      }
+    })();
+    return loadingDirectory;
+  }
+
+  async function refreshDirectory(signIn = false) {
+    try {
+      if (signIn && !await login()) return;
+      await loadDirectory();
+    } catch (error) {
+      profileStatus.textContent = crewStatus.textContent = error.message;
+    }
+  }
+
+  function refreshForRoute() {
+    if (['#member', '#gifts', '#crew'].includes(location.hash)) refreshDirectory();
+  }
+
+  document.querySelector('#member-profile-login').addEventListener('click', () => refreshDirectory(true));
+  document.querySelector('#crew-login').addEventListener('click', () => refreshDirectory(true));
+  window.addEventListener('hashchange', refreshForRoute);
+  profilePlace.addEventListener('change', updatePlace);
   profileForm.addEventListener('submit', async event => {
     event.preventDefault();
-    const next = { ...profile, updatedAt: Date.now() };
     const message = document.querySelector('#profile-status');
-    for (const [key, value] of new FormData(profileForm)) next[key] = value.trim();
-    if (!next.nickname) {
-      message.textContent = '請填寫暱稱。';
-      return;
-    }
-    const fileInput = document.querySelector('#profile-avatar');
-    const file = fileInput.files[0];
-    if (file && (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 512 * 1024)) {
-      message.textContent = '請選擇 512 KB 以下的 JPG、PNG 或 WebP 圖檔。';
-      return;
-    }
-    const save = profileForm.querySelector('button');
-    save.disabled = true;
+    const button = profileForm.querySelector('button');
+    button.disabled = true;
     try {
-      if (file) {
-        next.avatar = await new Promise((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onload = () => resolve(reader.result);
-          reader.onerror = () => reject(reader.error);
-          reader.readAsDataURL(file);
-        });
-      }
-      localStorage.setItem('joyjesus-voyage-profile', JSON.stringify(next));
-      profile = next;
-      fileInput.value = '';
-      renderCrew();
-      message.textContent = '已更新此瀏覽器的公開名片預覽。';
-    } catch {
-      message.textContent = '瀏覽器無法儲存資料。';
+      const body = Object.fromEntries(new FormData(profileForm));
+      await request('/api/intro', { auth: true, body });
+      message.textContent = '已更新共用名冊。';
+      document.dispatchEvent(new Event('voyage-official-task-updated'));
+      await loadDirectory();
+    } catch (error) {
+      message.textContent = error.message;
     } finally {
-      save.disabled = false;
+      button.disabled = false;
     }
   });
 
@@ -575,11 +584,6 @@
     if (recorder?.state === 'recording') recorder.stop();
   });
 
-  document.addEventListener('voyage-profile-updated', () => {
-    profile = readProfile();
-    renderCrew();
-    resetFeed(Math.max(displayed, pageSize));
-  });
   for (const link of document.querySelectorAll('[data-compose]')) {
     link.addEventListener('click', () => {
       feedForm.elements['post-kind'].value = link.dataset.compose;
@@ -588,13 +592,14 @@
   }
 
   renderCrew();
+  refreshForRoute();
   resetFeed();
   openDatabase().then(async db => {
     database = db;
     const stored = await transact('readonly', store => store.getAll());
     savedDraft = stored.find(post => post.id === draftId);
     resume.hidden = !savedDraft;
-    posts = stored.filter(post => post.id !== draftId);
+    posts = stored.filter(post => post.id !== draftId && !post.demo);
     await purgeExpired();
     resetFeed();
   }).catch(() => {
