@@ -122,6 +122,7 @@ surveyForm.addEventListener('submit', async event => {
   }
   try {
     await request('/api/survey', { auth: true, body: { type: survey.type, answers } });
+    document.dispatchEvent(new Event('voyage-official-task-updated'));
     surveyStatus.textContent = '問卷已送出。回到我的小船可查看分船及登船口。';
   } catch (error) {
     surveyStatus.textContent = error.message;

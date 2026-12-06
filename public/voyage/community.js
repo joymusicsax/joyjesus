@@ -146,6 +146,7 @@
           localStorage.setItem(key, 'yes');
           response.textContent = '已代禱';
           response.disabled = true;
+          if (post.demo) document.dispatchEvent(new CustomEvent('voyage-preview-action', { detail: 'prayed' }));
         } catch {
           response.textContent = '無法儲存，請重試';
         }
@@ -363,6 +364,11 @@
       });
       savedDraft = undefined;
       posts.push(post);
+      if (post.audience !== 'private' && ['light', 'audio'].includes(post.kind)) {
+        document.dispatchEvent(new CustomEvent('voyage-preview-action', {
+          detail: post.kind === 'light' ? 'shared-light' : 'published-prayer',
+        }));
+      }
       collapseComposer();
       resetFeed();
       await purgeExpired();
@@ -378,7 +384,7 @@
   }
 
   function readProfile() {
-    const defaults = { nickname: '', city: '', interests: '', recent: '', boat: '未登船', points: 0, badges: '尚無徽章' };
+    const defaults = { nickname: '', city: '', interests: '', recent: '', intro: '', boat: '未登船', points: 0, badges: '尚無徽章' };
     try {
       return { ...defaults, ...JSON.parse(localStorage.getItem('joyjesus-voyage-profile')) };
     } catch {
@@ -449,7 +455,7 @@
     paintAvatar(document.querySelector('#nav-avatar'), profile);
   }
 
-  for (const key of ['nickname', 'city', 'interests', 'recent']) profileForm.elements[key].value = profile[key];
+  for (const key of ['nickname', 'city', 'interests', 'recent', 'intro']) profileForm.elements[key].value = profile[key];
   profileForm.addEventListener('submit', async event => {
     event.preventDefault();
     const next = { ...profile, updatedAt: Date.now() };

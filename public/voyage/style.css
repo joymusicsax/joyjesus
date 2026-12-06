@@ -148,3 +148,10 @@ audio { display: block; width: 100%; max-width: 26rem; margin-top: .65rem; }
 .survey-question legend { font-weight: 700; }
 .survey-question input:not([type="radio"]):not([type="checkbox"]), .survey-question textarea { width: 100%; }
 #event-advanced { margin-top: .75rem; border: 1px solid var(--line); border-radius: .55rem; }
+.task-rows { list-style: none; padding: 0; margin: .3rem 0 0; }
+.task-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: .4rem .7rem; padding: .45rem 0; }
+.task-row > span:first-child { flex: 1 1 11rem; }
+.task-done { color: var(--sea); font-weight: 700; }
+.task-submission { flex: 1 0 100%; }
+.task-submission button, #member-prayer-load, .member-prayer-post > button { margin-top: .55rem; }
+.member-prayer-post { border-top: 1px solid var(--line); padding-top: .55rem; }

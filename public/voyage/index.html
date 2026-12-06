@@ -123,6 +123,7 @@
             <label for="profile-name">暱稱</label><input id="profile-name" name="nickname" maxlength="30" required>
             <label for="profile-city">居住城市</label><input id="profile-city" name="city" maxlength="50">
             <label for="profile-interests">興趣</label><input id="profile-interests" name="interests" maxlength="100">
+            <label for="profile-intro">自我介紹</label><textarea id="profile-intro" name="intro" rows="3" maxlength="500"></textarea>
             <label for="profile-recent">最近事蹟</label><textarea id="profile-recent" name="recent" rows="3" maxlength="400"></textarea>
             <button class="button" type="submit">儲存資料</button>
             <p role="status" id="profile-status"></p>
@@ -270,6 +271,13 @@
       <a href="#light">← 上帝亮光</a>
       <h1 id="prayer-board-title">禱告祝福</h1>
       <div class="actions"><a href="#home" data-compose="audio">錄製禱告祝福</a><a href="#home" data-compose="prayer">提出代禱請求</a><a href="#prayers">我的禱告</a></div>
+      <section class="card">
+        <h2>團契代禱事項</h2>
+        <button id="member-prayer-load" class="button secondary" type="button">載入團契代禱</button>
+        <p id="member-prayer-status" role="status"></p>
+        <div class="stack" id="member-prayer-list"></div>
+      </section>
+      <h2 class="section-title">示範與本機代禱</h2>
       <div class="stack" id="prayer-feed"></div>
     </section>
 
@@ -325,6 +333,7 @@
       <section class="card tasks" aria-labelledby="tasks-title">
         <h2 id="tasks-title">任務列表</h2>
         <p id="task-progress" role="status"></p>
+        <div class="actions"><button id="task-login" class="button secondary" type="button">LINE 登入／更新正式任務</button></div>
         <div id="task-list"></div>
       </section>
     </section>
