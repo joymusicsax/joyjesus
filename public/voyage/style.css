@@ -103,7 +103,6 @@ audio { display: block; width: 100%; max-width: 26rem; margin-top: .65rem; }
   padding: .55rem .15rem; border-radius: .7rem; text-decoration: none;
 }
 .member-links a:hover, .member-links a:focus-visible { background: #e7efea; }
-.member-icon { display: grid; place-items: center; font-size: 2.1rem; line-height: 1; min-height: 2.5rem; }
 .mail-list { display: grid; gap: .55rem; padding: 0; margin: .65rem 0 0; list-style: none; }
 .mail-list li { display: flex; align-items: center; justify-content: space-between; gap: .5rem; flex-wrap: wrap; }
 .mail-list details { border-top: 1px solid var(--line); padding-top: .5rem; }
@@ -155,3 +154,21 @@ audio { display: block; width: 100%; max-width: 26rem; margin-top: .65rem; }
 .task-submission { flex: 1 0 100%; }
 .task-submission button, #member-prayer-load, .member-prayer-post > button { margin-top: .55rem; }
 .member-prayer-post { border-top: 1px solid var(--line); padding-top: .55rem; }
+.brand { display: inline-flex; align-items: center; gap: .55rem; }
+.icon-link {
+  display: inline-grid; place-items: center; flex: none; vertical-align: middle;
+  min-width: 44px; min-height: 44px; color: var(--sea); border-radius: .55rem;
+}
+.icon-link:hover { background: #e2eeea; }
+.link-icon {
+  width: 1.45rem; height: 1.45rem; fill: none; stroke: currentColor; stroke-width: 1.65;
+  stroke-linecap: round; stroke-linejoin: round;
+}
+.marine-icon { width: 2.2rem; height: 2.2rem; stroke: none; }
+.brand .marine-icon { width: 2.5rem; height: 2.5rem; }
+.nav .icon-link { min-width: 50px; }
+.member-links .icon-link { min-height: 5rem; }
+.member-links .link-icon { width: 2rem; height: 2rem; }
+.member-links .marine-icon { width: 2.8rem; height: 2.8rem; }
+.gathering-actions .icon-link { padding: 0; }
+#bulletin-event { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }

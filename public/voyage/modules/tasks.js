@@ -1,5 +1,6 @@
 import { login, request } from './api.js';
 import { node, read, write } from './state.js';
+import { iconLink } from './icons.js';
 
 const list = document.querySelector('#task-list');
 const progress = document.querySelector('#task-progress');
@@ -48,9 +49,8 @@ function taskRow(name, state, route) {
   const row = node('li', '', 'task-row');
   row.append(node('span', name), node('span', state, state === '已完成' ? 'task-done' : 'post-date'));
   if (route) {
-    const link = node('a', '前往操作');
+    const link = iconLink('前往操作：' + name, 'forward');
     link.href = route;
-    link.setAttribute('aria-label', '前往操作：' + name);
     row.append(link);
   }
   return row;

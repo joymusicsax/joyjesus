@@ -452,7 +452,9 @@
       document.querySelector(id).replaceChildren(...sorted.map(crewCard));
     }
     document.querySelector('#my-card').replaceChildren(crewCard(ownCard));
-    paintAvatar(document.querySelector('#nav-avatar'), profile);
+    const navAvatar = document.querySelector('#nav-avatar');
+    if (profile.avatar) paintAvatar(navAvatar, profile);
+    else navAvatar.replaceChildren(document.querySelector('#nav-avatar-default').content.cloneNode(true));
   }
 
   for (const key of ['nickname', 'city', 'interests', 'recent', 'intro']) profileForm.elements[key].value = profile[key];

@@ -13,11 +13,12 @@
 </head>
 <body>
   <header class="masthead">
-    <a class="brand" href="#home"><span aria-hidden="true">✦</span> 揪喜樂 <small>航海日誌</small></a>
+    <div class="brand"><a href="#home" aria-label="揪喜樂首頁" title="揪喜樂首頁" class="icon-link"><svg class="link-icon marine-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#ocean"></use></svg></a><span>揪喜樂 <small>航海日誌</small></span></div>
   </header>
+  <template id="nav-avatar-default"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#people"></use></svg></template>
 
   <nav class="nav" aria-label="主要導覽">
-    <a href="#home">首頁</a><a href="#gatherings">聚會消息</a><a href="#gifts">船員甲板</a><a href="#member" aria-label="會員中心"><span id="nav-avatar" class="avatar" aria-hidden="true">我</span></a>
+    <a href="#home" class="icon-link" aria-label="首頁" title="首頁"><svg class="link-icon marine-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#ocean"></use></svg></a><a href="#gatherings" class="icon-link" aria-label="聚會消息" title="聚會消息"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#calendar"></use></svg></a><a href="#gifts" class="icon-link" aria-label="船員甲板" title="船員甲板"><svg class="link-icon marine-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#fishing-boat"></use></svg></a><a href="#member" class="icon-link" aria-label="會員中心" title="會員中心"><span id="nav-avatar" class="avatar" aria-hidden="true"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#people"></use></svg></span></a>
   </nav>
 
   <main id="main">
@@ -25,8 +26,8 @@
       <h1 id="home-title" class="visually-hidden">首頁</h1>
       <aside class="card bulletin" aria-labelledby="bulletin-title">
         <h2 id="bulletin-title">公告欄</h2>
-        <p id="bulletin-event"><a href="#gatherings">查看聚會消息</a></p>
-        <p><a href="#topic">團契主題預習與討論</a></p>
+        <p id="bulletin-event"><a href="#gatherings" class="icon-link" aria-label="查看聚會消息" title="查看聚會消息"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#calendar"></use></svg></a></p>
+        <p><a href="#topic" class="icon-link" aria-label="團契主題預習與討論" title="團契主題預習與討論"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#discussion"></use></svg></a></p>
       </aside>
 
       <form class="card composer" id="feed-form">
@@ -131,41 +132,41 @@
         </details>
         </section>
         <nav class="card member-links" aria-label="我的內容">
-          <a href="#light"><span class="member-icon" aria-hidden="true">☀️</span><span>上帝亮光</span></a>
-          <a href="#my-boat"><span class="member-icon" aria-hidden="true">⛵</span><span>我的小船</span></a>
-          <a href="#mailbox"><span class="member-icon" aria-hidden="true">✉️</span><span>站內信箱</span></a>
+          <a href="#light" class="icon-link" aria-label="上帝亮光" title="上帝亮光"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#sun"></use></svg></a>
+          <a href="#my-boat" class="icon-link" aria-label="我的小船" title="我的小船"><svg class="link-icon marine-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#boat"></use></svg></a>
+          <a href="#mailbox" class="icon-link" aria-label="站內信箱" title="站內信箱"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#mail"></use></svg></a>
         </nav>
         <nav class="card member-links" aria-label="發起">
-          <a href="#start-event"><span class="member-icon" aria-hidden="true">📅</span><span>發起活動</span></a>
-          <a href="#topic"><span class="member-icon" aria-hidden="true">💬</span><span>發起討論</span></a>
-          <a href="#start-challenge"><span class="member-icon" aria-hidden="true">🏁</span><span>發起挑戰</span></a>
+          <a href="#start-event" class="icon-link" aria-label="發起活動" title="發起活動"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#calendar-add"></use></svg></a>
+          <a href="#topic" class="icon-link" aria-label="發起討論" title="發起討論"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#discussion"></use></svg></a>
+          <a href="#start-challenge" class="icon-link" aria-label="發起挑戰" title="發起挑戰"><svg class="link-icon marine-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#fishing"></use></svg></a>
         </nav>
         <nav class="card member-links" aria-label="參與團契">
-          <a href="#join-team"><span class="member-icon" aria-hidden="true">🤝</span><span>成為同工</span></a>
-          <a href="#giving"><span class="member-icon" aria-hidden="true">🤲</span><span>參與奉獻</span></a>
-          <a href="#feedback"><span class="member-icon" aria-hidden="true">🗨️</span><span>意見留言</span></a>
+          <a href="#join-team" class="icon-link" aria-label="成為同工" title="成為同工"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#people"></use></svg></a>
+          <a href="#giving" class="icon-link" aria-label="參與奉獻" title="參與奉獻"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#heart"></use></svg></a>
+          <a href="#feedback" class="icon-link" aria-label="意見留言" title="意見留言"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#compose"></use></svg></a>
         </nav>
       </div>
     </section>
 
     <section id="my-boat" aria-labelledby="my-boat-title" hidden>
-      <a href="#member">← 會員中心</a>
+      <a href="#member" class="icon-link" aria-label="返回會員中心" title="返回會員中心"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#back"></use></svg></a>
       <h1 id="my-boat-title">我的小船</h1>
       <p id="boat-feed-description"></p>
       <div class="stack" id="boat-feed"></div>
       <div class="card" id="boat-account">
-        <div class="actions"><button class="button secondary" id="boat-login" type="button">LINE 登入／重新整理</button><a id="boat-line-entry" hidden>加入登船口 LINE 群組 →</a></div>
+        <div class="actions"><button class="button secondary" id="boat-login" type="button">LINE 登入／重新整理</button><a id="boat-line-entry" hidden class="icon-link" aria-label="加入登船口 LINE 群組" title="加入登船口 LINE 群組"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#sign-in"></use></svg></a></div>
         <p id="boat-account-status" role="status"></p>
         <div class="actions">
-          <a href="#survey-small">填寫小船問卷</a><a href="#survey-big">填寫大船問卷</a>
-          <a href="#boat" id="take-boat-quiz" hidden>先做分船測驗</a>
+          <a href="#survey-small" class="icon-link" aria-label="填寫小船問卷" title="填寫小船問卷"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#clipboard"></use></svg></a><a href="#survey-big" class="icon-link" aria-label="填寫大船問卷" title="填寫大船問卷"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#book"></use></svg></a>
+          <a href="#boat" id="take-boat-quiz" hidden class="icon-link" aria-label="先做分船測驗" title="先做分船測驗"><svg class="link-icon marine-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#boat"></use></svg></a>
         </div>
         <p id="survey-progress"></p>
       </div>
     </section>
 
     <section id="mailbox" aria-labelledby="mailbox-title" hidden>
-      <a href="#member">← 會員中心</a>
+      <a href="#member" class="icon-link" aria-label="返回會員中心" title="返回會員中心"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#back"></use></svg></a>
       <h1 id="mailbox-title">站內信箱</h1>
       <p class="notice">本機試用。切換示範身分即可驗收好友邀請與收信流程。</p>
       <div class="stack">
@@ -204,20 +205,20 @@
     </section>
 
     <section id="interactions" aria-labelledby="interactions-title" hidden>
-      <a href="#member">← 會員中心</a>
+      <a href="#member" class="icon-link" aria-label="返回會員中心" title="返回會員中心"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#back"></use></svg></a>
       <h1 id="interactions-title">互動紀錄</h1>
       <div class="stack" id="my-interactions"></div>
-      <p><a href="#journal">查看我的航海日誌與預習草稿</a></p>
+      <p><a href="#journal" class="icon-link" aria-label="查看我的航海日誌與預習草稿" title="查看我的航海日誌與預習草稿"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#book"></use></svg></a></p>
     </section>
 
     <section id="prayers" aria-labelledby="prayers-title" hidden>
-      <a href="#member">← 會員中心</a>
+      <a href="#member" class="icon-link" aria-label="返回會員中心" title="返回會員中心"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#back"></use></svg></a>
       <h1 id="prayers-title">我的禱告</h1>
       <div class="stack" id="my-prayers"></div>
     </section>
 
     <section id="start-event" aria-labelledby="new-event-title" hidden>
-      <a href="#member">← 會員中心</a>
+      <a href="#member" class="icon-link" aria-label="返回會員中心" title="返回會員中心"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#back"></use></svg></a>
       <h1 id="new-event-title">發起活動</h1>
       <form class="card" id="event-form">
         <label for="event-mode">發起方式</label><select id="event-mode" name="mode"><option value="simple">簡易版</option><option value="advanced">進階版</option></select>
@@ -233,13 +234,13 @@
           <label for="event-capacity">人數上限</label><input id="event-capacity" name="capacity" type="number" min="1" max="10000">
           <label for="event-registration-info">資格、費用或報名須知</label><textarea id="event-registration-info" name="registrationInfo" maxlength="1500" rows="4" required></textarea>
         </fieldset>
-        <div class="actions"><button class="button" type="submit">發佈到團契資料</button><a href="#gatherings">查看聚會消息</a></div>
+        <div class="actions"><button class="button" type="submit">發佈到團契資料</button><a href="#gatherings" class="icon-link" aria-label="查看聚會消息" title="查看聚會消息"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#calendar"></use></svg></a></div>
         <p id="event-status" role="status"></p>
       </form>
     </section>
 
     <section id="member-action" aria-labelledby="member-action-title" hidden>
-      <a href="#member">← 會員中心</a>
+      <a href="#member" class="icon-link" aria-label="返回會員中心" title="返回會員中心"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#back"></use></svg></a>
       <h1 id="member-action-title">參與團契</h1>
       <form class="card" id="member-action-form">
         <p>這份內容儲存為此瀏覽器的草稿。</p>
@@ -252,25 +253,25 @@
     </section>
 
     <section id="light" aria-labelledby="light-title" hidden>
-      <a href="#member">← 會員中心</a>
+      <a href="#member" class="icon-link" aria-label="返回會員中心" title="返回會員中心"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#back"></use></svg></a>
       <h1 id="light-title">上帝亮光</h1>
       <div class="stack">
-        <article class="card"><h2>信仰造就課程</h2><p>跟著單元練習觀察經文、連結生活和提出問題。</p><a href="#courses">查看課程章節 →</a></article>
-        <article class="card"><h2>靈修筆記</h2><div class="actions"><a href="#home" data-compose="light">分享每日亮光</a><a href="#interactions">查看我的分享</a><a href="#journal">查看預習草稿</a></div></article>
-        <article class="card"><h2>禱告祝福</h2><p>語音祝福暫存 72 小時。</p><a href="#prayer-board">開啟禱告板 →</a></article>
+        <article class="card"><h2>信仰造就課程</h2><p>跟著單元練習觀察經文、連結生活和提出問題。</p><a href="#courses" class="icon-link" aria-label="查看課程章節" title="查看課程章節"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#book"></use></svg></a></article>
+        <article class="card"><h2>靈修筆記</h2><div class="actions"><a href="#home" data-compose="light" class="icon-link" aria-label="分享每日亮光" title="分享每日亮光"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#compose"></use></svg></a><a href="#interactions" class="icon-link" aria-label="查看我的分享" title="查看我的分享"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#list"></use></svg></a><a href="#journal" class="icon-link" aria-label="查看預習草稿" title="查看預習草稿"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#clipboard"></use></svg></a></div></article>
+        <article class="card"><h2>禱告祝福</h2><p>語音祝福暫存 72 小時。</p><a href="#prayer-board" class="icon-link" aria-label="開啟禱告板" title="開啟禱告板"><svg class="link-icon marine-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#lifebuoy"></use></svg></a></article>
       </div>
     </section>
 
     <section id="courses" aria-labelledby="courses-title" hidden>
-      <a href="#light">← 上帝亮光</a>
+      <a href="#light" class="icon-link" aria-label="返回上帝亮光" title="返回上帝亮光"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#back"></use></svg></a>
       <h1 id="courses-title">信仰造就課程</h1>
       <div class="stack" id="course-list"></div>
     </section>
 
     <section id="prayer-board" aria-labelledby="prayer-board-title" hidden>
-      <a href="#light">← 上帝亮光</a>
+      <a href="#light" class="icon-link" aria-label="返回上帝亮光" title="返回上帝亮光"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#back"></use></svg></a>
       <h1 id="prayer-board-title">禱告祝福</h1>
-      <div class="actions"><a href="#home" data-compose="audio">錄製禱告祝福</a><a href="#home" data-compose="prayer">提出代禱請求</a><a href="#prayers">我的禱告</a></div>
+      <div class="actions"><a href="#home" data-compose="audio" class="icon-link" aria-label="錄製禱告祝福" title="錄製禱告祝福"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#mic"></use></svg></a><a href="#home" data-compose="prayer" class="icon-link" aria-label="提出代禱請求" title="提出代禱請求"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#compose"></use></svg></a><a href="#prayers" class="icon-link" aria-label="我的禱告" title="我的禱告"><svg class="link-icon marine-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#lifebuoy"></use></svg></a></div>
       <section class="card">
         <h2>團契代禱事項</h2>
         <button id="member-prayer-load" class="button secondary" type="button">載入團契代禱</button>
@@ -283,20 +284,20 @@
 
     <section id="gatherings" aria-labelledby="gatherings-title" hidden>
       <h1 id="gatherings-title">聚會消息</h1>
-      <div class="gathering-toolbar"><p class="post-date">團契近期活動</p><a href="#start-event">發起活動 →</a></div>
+      <div class="gathering-toolbar"><p class="post-date">團契近期活動</p><a href="#start-event" class="icon-link" aria-label="發起活動" title="發起活動"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#calendar-add"></use></svg></a></div>
       <button class="button secondary" id="reload-events" type="button" hidden>重新載入</button>
       <div id="event-list" class="gathering-list" tabindex="0" role="region" aria-label="聚會卡片，可向下捲動"></div>
       <p id="meeting-status" role="status"></p>
     </section>
 
     <section id="event-discussion" aria-labelledby="event-discussion-title" hidden>
-      <a href="#gatherings">← 聚會消息</a>
+      <a href="#gatherings" class="icon-link" aria-label="返回聚會消息" title="返回聚會消息"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#back"></use></svg></a>
       <h1 id="event-discussion-title">活動討論</h1>
       <div id="event-discussion-panel"></div>
     </section>
 
     <section id="boat" aria-labelledby="boat-title" hidden>
-      <a href="#my-boat">← 我的小船</a>
+      <a href="#my-boat" class="icon-link" aria-label="返回我的小船" title="返回我的小船"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#back"></use></svg></a>
       <h1 id="boat-title">分船測驗</h1>
       <form class="card" id="boat-quiz">
         <div id="boat-questions"></div>
@@ -313,7 +314,7 @@
     </section>
 
     <section id="survey" aria-labelledby="survey-title" hidden>
-      <a href="#my-boat">← 我的小船</a>
+      <a href="#my-boat" class="icon-link" aria-label="返回我的小船" title="返回我的小船"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#back"></use></svg></a>
       <h1 id="survey-title">船員問卷</h1>
       <p id="survey-intro"></p>
       <p id="survey-status" role="status"></p>
@@ -327,7 +328,7 @@
     <section id="gifts" aria-labelledby="gifts-title" hidden>
       <h1 id="gifts-title">船員甲板</h1>
       <section class="card" aria-labelledby="crew-title">
-        <div class="heading-row"><h2 id="crew-title">船員名冊</h2><a href="#crew">顯示全部 →</a></div>
+        <div class="heading-row"><h2 id="crew-title">船員名冊</h2><a href="#crew" class="icon-link" aria-label="顯示全部" title="顯示全部"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#list"></use></svg></a></div>
         <div class="crew-strip" id="crew-strip" tabindex="0" role="region" aria-label="船員名片，可向下捲動"></div>
       </section>
       <section class="card tasks" aria-labelledby="tasks-title">
@@ -339,19 +340,19 @@
     </section>
 
     <section id="crew" aria-labelledby="crew-page-title" hidden>
-      <a href="#gifts">← 返回船員甲板</a>
+      <a href="#gifts" class="icon-link" aria-label="返回船員甲板" title="返回船員甲板"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#back"></use></svg></a>
       <h1 id="crew-page-title">船員名冊</h1>
       <p>示範船員與你在此瀏覽器儲存的公開名片。</p>
       <div class="stack" id="crew-list"></div>
     </section>
 
     <section id="journal" aria-labelledby="journal-title" hidden>
-      <a href="#member">← 會員中心</a>
+      <a href="#member" class="icon-link" aria-label="返回會員中心" title="返回會員中心"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#back"></use></svg></a>
       <h1 id="journal-title">我的航海日誌</h1>
       <article class="card">
         <h2>本場私人草稿</h2>
         <p id="draft-preview"></p>
-        <a class="button" href="#topic">回到本場預習</a>
+        <a class="button icon-link" href="#topic" aria-label="回到本場預習" title="回到本場預習"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#book"></use></svg></a>
       </article>
     </section>
     <p id="status" class="notice" role="status" hidden></p>
@@ -361,7 +362,7 @@
         <p id="calendar-message"></p>
         <div class="actions">
           <button class="button secondary" value="close">關閉</button>
-          <a class="button" id="calendar-download" download="joyjesus-event.ics">加到日曆</a>
+          <a class="button icon-link" id="calendar-download" download="joyjesus-event.ics" aria-label="加到日曆" title="加到日曆"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#calendar-add"></use></svg></a>
           <button class="button secondary" type="button" id="calendar-cancel" hidden>取消參加</button>
         </div>
       </form>

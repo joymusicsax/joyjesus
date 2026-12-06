@@ -1,6 +1,7 @@
 import { node, read, write } from './state.js';
 
 import { login, request } from './api.js';
+import { iconLink } from './icons.js';
 
 const form = document.querySelector('#event-form');
 const status = document.querySelector('#event-status');
@@ -98,7 +99,8 @@ function renderCards() {
     const header = node('div', '', 'gathering-card-heading');
     header.append(title, node('span', event.region || '其他', 'event-region'));
     const actions = node('div', '', 'gathering-actions');
-    const discuss = node('a', '討論', 'button secondary');
+    const discuss = iconLink('討論', 'discussion');
+    discuss.classList.add('button', 'secondary');
     discuss.href = '#event-discussion/' + event.id;
     const join = node('button', '', 'button secondary');
     join.type = 'button';
@@ -127,9 +129,9 @@ async function loadEvents(fresh = false) {
     renderCards();
     const featured = events.find(event => event.featured) || events[0];
     if (featured) {
-      const link = node('a', '近期聚會｜' + featured.title);
+      const link = iconLink('查看聚會：' + featured.title, 'calendar');
       link.href = '#event-discussion/' + featured.id;
-      document.querySelector('#bulletin-event').replaceChildren(link);
+      document.querySelector('#bulletin-event').replaceChildren(node('span', '近期聚會｜' + featured.title), link);
     }
     meetingStatus.textContent = events.length ? '' : '目前沒有已排定的聚會。';
   } catch (error) {
@@ -158,9 +160,9 @@ function renderBlock(block) {
   const tag = block.type?.startsWith('heading_') ? 'h2' : (block.type === 'quote' ? 'blockquote' : 'p');
   const item = node(tag, block.text || '', 'post-text');
   if (safeLink(block.link) && block.text) {
-    const link = node('a', block.text);
+    const link = iconLink('開啟連結：' + block.text, 'external');
     link.href = safeLink(block.link);
-    item.replaceChildren(link);
+    item.append(' ', link);
   }
   return item;
 }
@@ -197,7 +199,7 @@ async function renderDiscussion() {
   if (event.speaker) card.append(node('p', '主講｜' + event.speaker));
   if (event.host) card.append(node('p', '主持｜' + event.host));
   if (safeLink(event.link)) {
-    const link = node('a', '開啟聚會連結');
+    const link = iconLink('開啟聚會連結', 'external');
     link.href = safeLink(event.link);
     card.append(link);
   }
