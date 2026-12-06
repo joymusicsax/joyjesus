@@ -3,3 +3,4 @@ import './learning.js';
 import './events.js';
 import './tasks.js';
 import './member-prayer.js';
+import './member-admin.js';

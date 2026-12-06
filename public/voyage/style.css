@@ -188,3 +188,6 @@ audio { display: block; width: 100%; max-width: 26rem; margin-top: .65rem; }
 .gift-values dt { font-size: .84rem; }
 .gift-values dd { margin: 0; font-weight: 750; color: var(--sea); }
 .member-links[aria-label="發起"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.member-heading { display: flex; align-items: start; justify-content: space-between; gap: .6rem; }
+.member-heading .button { flex: none; gap: .35rem; padding: .35rem .7rem; }
+.member-heading .marine-icon { width: 1.65rem; height: 1.65rem; }

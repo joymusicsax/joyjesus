@@ -22,6 +22,18 @@ function ownsEvent(env, event, member) {
 export const onRequestGet = handle(async ({ env, request }) => {
   const { member, supervisor } = await identity(env, request);
   const owner = env.VOYAGE_EVENT_OWNER_PROPERTY;
+  if (new URL(request.url).searchParams.get('access') === '1') {
+    if (supervisor || captainBoats(member, await boatMap(env)).length) return json({ allowed: true });
+    if (!owner) return json({ allowed: false });
+    const result = await notion(env, 'databases/' + DB.events + '/query', {
+      filter: { and: [
+        { property: owner, relation: { contains: id(member) } },
+        { or: ['團契活動', '團契內容'].map(value => ({ property: 'Tags', select: { equals: value } })) },
+      ] },
+      page_size: 1,
+    });
+    return json({ allowed: result.results.some(event => isEvent(event) && ownsEvent(env, event, member)) });
+  }
   const [boats, events] = await Promise.all([
     boatMap(env),
     supervisor || owner ? queryAll(env, DB.events, {
