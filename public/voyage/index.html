@@ -67,7 +67,7 @@
           <p class="post-date" id="feed-count">0 / 1500</p>
         </div>
         <div id="audio-fields" hidden>
-          <p id="record-hint">錄音會保留到你自己刪除為止。按「開始錄音」，可隨時暫停、繼續；準備好就按「發佈」直接送出。</p>
+          <p id="record-hint">錄音會保留到你自己刪除為止。按「開始錄音」，可隨時暫停、繼續；準備好就按「發佈」，再選擇誰可以聽。</p>
           <div class="actions">
             <button class="button secondary record-toggle" id="record-toggle" type="button">
               <span class="rec-dot" aria-hidden="true"></span><span class="rec-label">開始錄音</span><span class="rec-time" hidden>00:00</span>
@@ -77,7 +77,7 @@
           <button class="button secondary" id="record-remove" type="button" hidden>移除錄音</button>
         </div>
         <div class="compose-footer">
-          <p class="post-date">草稿儲存在此裝置。公開的禱告錄音團契成員都能聆聽，由你自己決定何時刪除。</p>
+          <p class="post-date">草稿儲存在此裝置。發佈時可選擇公開給團契成員聆聽，或僅限自己。</p>
           <button class="button" id="feed-publish" type="submit" disabled>發佈</button>
         </div>
         </div>
@@ -382,6 +382,7 @@
           <label><input type="radio" name="audience" value="public" checked> 公開（預設）</label>
           <label><input type="radio" name="audience" value="private"> 僅限自己</label>
         </fieldset>
+        <p id="audience-hint" class="post-date" hidden>公開的錄音，團契成員都能聆聽。聲音無法匿名。</p>
         <label id="prayer-anonymous-option" class="module-check" hidden><input id="prayer-anonymous" type="checkbox"> 匿名發佈</label>
         <div class="compose-footer"><button class="button" value="publish">確認發佈</button></div>
       </form>

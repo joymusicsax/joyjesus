@@ -18,6 +18,7 @@ import { regions } from './modules/places.js';
   const audienceDialog = document.querySelector('#audience-dialog');
   const audience = document.querySelector('#audience-form').elements['audience'];
   const anonymousOption = document.querySelector('#prayer-anonymous-option');
+  const audienceHint = document.querySelector('#audience-hint');
   const anonymousInput = document.querySelector('#prayer-anonymous');
   const closeComposer = document.querySelector('#close-compose');
   const suggestions = document.querySelector('#feed-suggestions');
@@ -441,15 +442,16 @@ import { regions } from './modules/places.js';
     let published;
     try {
       if (kind === 'audio') {
-        if (pendingTextOperation?.kind !== 'audio') {
-          pendingTextOperation = { kind: 'audio', operationId: crypto.randomUUID() };
+        if (pendingTextOperation?.kind !== 'audio' || pendingTextOperation.audience !== selectedAudience) {
+          pendingTextOperation = { kind: 'audio', operationId: crypto.randomUUID(), audience: selectedAudience };
         }
         const form = new FormData();
         form.append('audio', currentAudio, 'prayer-recording');
         form.append('operationId', pendingTextOperation.operationId);
+        form.append('audience', selectedAudience);
         const { post } = await request('/api/voyage/audio', { auth: true, body: form });
         published = { ...post, shared: true };
-        sharedPosts = [published, ...sharedPosts.filter(entry => entry.id !== post.id)];
+        if (post.audience === 'public') sharedPosts = [published, ...sharedPosts.filter(entry => entry.id !== post.id)];
         mySharedPosts = [published, ...mySharedPosts.filter(entry => entry.id !== post.id)];
         pendingTextOperation = undefined;
       } else {
@@ -473,7 +475,7 @@ import { regions } from './modules/places.js';
       collapseComposer();
       resetFeed();
       if (kind === 'audio') await purgeExpired();
-      feedStatus.textContent = kind === 'audio' ? '禱告錄音已發布，團契成員現在可以聆聽。你可以隨時自己刪除。' : '貼文已儲存到伺服器。';
+      feedStatus.textContent = kind === 'audio' ? (published.audience === 'public' ? '禱告錄音已發布，團契成員現在可以聆聽。你可以隨時自己刪除。' : '禱告錄音已儲存，只有你看得到。你可以隨時自己刪除。') : '貼文已儲存到伺服器。';
     } catch (error) {
       recovery.hidden = false;
       if (database) await saveComposeDraft({ keepEditor: true });
@@ -776,23 +778,21 @@ import { regions } from './modules/places.js';
   feedForm.addEventListener('submit', event => {
     event.preventDefault();
     if (publishButton.disabled || audienceDialog.open) return;
-    if (feedForm.elements['post-kind'].value === 'audio') {
-      voice.pause();
-      if (!confirm('公開這段禱告錄音給團契成員聆聽？錄音會保留到你自己刪除為止。')) return;
-      voice.finish().then(publishPost);
-      return;
-    }
+    const isAudio = feedForm.elements['post-kind'].value === 'audio';
+    if (isAudio) voice.pause();
     audienceDialog.returnValue = 'cancel';
     audience.value = selectedAudience;
     anonymousOption.hidden = feedForm.elements['post-kind'].value !== 'prayer';
     anonymousInput.checked = !anonymousOption.hidden && selectedAnonymous;
+    audienceHint.hidden = !isAudio;
     audienceDialog.showModal();
   });
   audienceDialog.addEventListener('close', () => {
     if (audienceDialog.returnValue !== 'publish') return;
     selectedAudience = audience.value;
     selectedAnonymous = !anonymousOption.hidden && anonymousInput.checked;
-    publishPost();
+    if (feedForm.elements['post-kind'].value === 'audio') voice.finish().then(publishPost);
+    else publishPost();
   });
 
   for (const link of document.querySelectorAll('[data-compose]')) {
