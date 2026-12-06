@@ -1,19 +1,28 @@
+import { seriesWeek } from '../../../lib/voyage-series.js';
 // POST /api/series/report — 團契系列「舉手參加」
 // body: { date: 'YYYY-MM-DD', on: true | false }
 //   on=true  舉手：新增一筆「舉手參加」紀錄（確認狀態＝待確認），讓同工提前知道人數
 //   on=false 放下手：刪除自己還沒被確認的那筆
 // 聚會過後，船長／督導在船長甲板確認出席 → 已確認＝完成這一週
-import { DB, notion, queryAll, createPage, P, W, id, handle, json, verifyLine, findMember, readJson, nowTW, HttpError, currentSeries } from '../../../lib/notion.js';
+import { DB, notion, queryAll, createPage, P, W, id, handle, json, verifyLine, findMember, readJson, nowTW, HttpError, currentSeries, todayTW } from '../../../lib/notion.js';
 
 export const onRequestPost = handle(async ({ env, request }) => {
   const user = await verifyLine(env, request);
   const m = await findMember(env, user.userId);
   if (!m) throw new HttpError(403, '請先登上一艘小船');
-  const { date, on } = await readJson(request);
-  const s = await currentSeries(env);
-  if (!s) throw new HttpError(404, '目前沒有團契系列');
-  const wk = s.weeks.find((w) => w.date === date);
-  if (!wk) throw new HttpError(400, '這一天不是這個系列的聚會日');
+  const { date, on, thread } = await readJson(request);
+  let s;
+  let wk;
+  if (thread != null) {
+    wk = await seriesWeek(env, thread);
+    if (wk.date !== date || date < todayTW()) throw new HttpError(400, '聚會日期已變更或已過期，請重新載入。');
+    s = { id: thread.split('.')[0], name: wk.series };
+  } else {
+    s = await currentSeries(env);
+    if (!s) throw new HttpError(404, '目前沒有團契系列');
+    wk = s.weeks.find((w) => w.date === date);
+    if (!wk) throw new HttpError(400, '這一天不是這個系列的聚會日');
+  }
 
   const mine = await queryAll(env, DB.logs, { filter: { and: [
     { property: '成員', relation: { contains: id(m) } },

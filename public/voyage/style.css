@@ -132,7 +132,7 @@ audio { display: block; width: 100%; max-width: 26rem; margin-top: .65rem; }
 .gathering-list {
   --gathering-row: 6.25rem; --gathering-gap: .55rem;
   display: grid; grid-auto-rows: var(--gathering-row); gap: var(--gathering-gap);
-  height: calc(4 * var(--gathering-row) + 3 * var(--gathering-gap));
+  max-height: calc(4 * var(--gathering-row) + 3 * var(--gathering-gap));
   overflow-y: auto; scrollbar-gutter: stable;
 }
 .gathering-card { display: grid; grid-template-columns: 4.25rem minmax(0, 1fr); gap: .7rem; align-items: center; padding: .5rem .65rem; }
@@ -214,7 +214,9 @@ a.gathering-card.bulletin-event { grid-template-columns: 4.25rem minmax(0, 1fr) 
 
 #gathering-series { margin-top: 0; }
 .gathering-series-group > summary { cursor: pointer; padding: .45rem 0; }
-.gathering-series-group > a { margin-top: .45rem; }
+.gathering-series-group > article { margin-top: .45rem; }
 
 #meeting-status:empty { display: none; }
 .discussion-source { display: inline-flex; gap: .4rem; justify-content: flex-start; text-decoration: none; font-weight: 700; }
+
+.series-week-feedback:empty, #gathering-series-status:empty { display: none; }

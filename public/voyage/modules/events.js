@@ -14,10 +14,14 @@ const panel = document.querySelector('#event-discussion-panel');
 const dialog = document.querySelector('#calendar-dialog');
 const calendarLink = document.querySelector('#calendar-download');
 const cancelJoin = document.querySelector('#calendar-cancel');
+const taipeiDayFormat = new Intl.DateTimeFormat('sv-SE', { dateStyle: 'short', timeZone: 'Asia/Taipei' });
 const dateFormat = new Intl.DateTimeFormat('zh-TW', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Taipei' });
 const reload = document.querySelector('#reload-events');
 const advanced = document.querySelector('#event-advanced');
 let events = [];
+let upcomingSeries = [];
+let eventsFailed = false;
+let seriesFailed = false;
 let discussionRequest = 0;
 let reminder;
 let calendarUrl;
@@ -88,23 +92,31 @@ cancelJoin.addEventListener('click', () => {
 });
 
 function gatheringDate(value) {
-  const taipeiDay = value.length === 10 ? value :
-    new Intl.DateTimeFormat('sv-SE', { dateStyle: 'short', timeZone: 'Asia/Taipei' }).format(new Date(value));
+  const taipeiDay = dateInTaipei(value);
   const [, month, day] = taipeiDay.split('-');
   const date = node('time', Number(month) + '/' + Number(day), 'gathering-date');
   date.dateTime = value;
   return date;
 }
 
+function dateInTaipei(value) {
+  return value.length === 10 ? value : taipeiDayFormat.format(new Date(value));
+}
+
 function renderBulletin() {
-  const rows = [['實體', 'calendar'], ['線上', 'discussion']].map(([kind, icon]) => {
-    const matches = events.filter(event => event.kind === kind);
-    const event = kind === '線上' ? matches.sort((first, second) => Date.parse(first.date) - Date.parse(second.date))[0] :
-      matches.find(event => event.featured) || matches[0];
-    if (!event) return node('p', '目前沒有近期' + kind + '聚會。');
+  const physical = events.filter(event => event.kind === '實體');
+  const series = upcomingSeries[0];
+  const week = series?.weeks[0];
+  const rows = [
+    ['實體', 'calendar', physical.find(event => event.featured) || physical[0], eventsFailed],
+    ['線上', 'discussion', week && {
+      date: week.date, title: week.topic || series.name, href: '#series-discussion/' + series.id + '.' + week.n,
+    }, seriesFailed],
+  ].map(([kind, icon, event, failed]) => {
+    if (!event) return node('p', failed ? '目前無法載入' + kind + '聚會。' : '目前沒有近期' + kind + '聚會。');
     const row = iconLink('開啟' + kind + '聚會：' + event.title, icon);
     row.classList.add('card', 'gathering-card', 'bulletin-event');
-    row.href = '#event-discussion/' + event.id;
+    row.href = event.href || '#event-discussion/' + event.id;
     const content = node('div', '', 'bulletin-event-text');
     content.append(node('span', kind + '聚會', 'eyebrow'), node('strong', event.title));
     row.prepend(gatheringDate(event.date), content);
@@ -151,7 +163,9 @@ async function loadEvents(fresh = false) {
   meetingStatus.textContent = '正在載入 Notion 聚會…';
   try {
     const data = await request('/api/public/events', { fresh });
-    events = data.events.filter(event => event.date && Number.isFinite(Date.parse(event.date)));
+    const today = taipeiDayFormat.format(new Date());
+    events = data.events.filter(event => event.date && Number.isFinite(Date.parse(event.date)) && dateInTaipei(event.date) >= today);
+    eventsFailed = false;
     renderCards();
     renderBulletin();
     const featured = events.find(event => event.featured) || events[0];
@@ -164,7 +178,8 @@ async function loadEvents(fresh = false) {
     meetingStatus.textContent = events.length ? '' : '目前沒有已排定的聚會。';
   } catch (error) {
     meetingStatus.textContent = error.message;
-    if (!events.length) bulletin.replaceChildren(node('p', '目前無法載入近期聚會。'));
+    eventsFailed = true;
+    renderBulletin();
     reload.hidden = false;
   }
 }
@@ -220,10 +235,51 @@ const seriesStatus = document.querySelector('#gathering-series-status');
 let seriesLoading;
 let seriesLoaded = false;
 
-function loadSeries() {
-  if (seriesLoaded || seriesLoading || location.hash !== '#gatherings') return;
+function seriesWeekCard(entry, week) {
+  const thread = entry.id + '.' + week.n;
+  const name = week.topic || '第 ' + week.n + ' 週';
+  const card = node('article', '', 'card gathering-card');
+  const content = node('div', '', 'gathering-content');
+  const actions = node('div', '', 'gathering-actions');
+  const discuss = node('a', '留言', 'button secondary');
+  discuss.href = '#series-discussion/' + thread;
+  discuss.setAttribute('aria-label', '留言：' + name);
+  const join = node('button', '', 'button secondary');
+  join.type = 'button';
+  const feedback = node('p', '', 'post-date series-week-feedback');
+  feedback.setAttribute('role', 'status');
+  const attendance = entry.attendance?.[week.date];
+  let joined = ['待確認', '已確認'].includes(attendance);
+  updateJoinButton(join, joined);
+  if (attendance === '已確認') join.disabled = true;
+  join.addEventListener('click', async () => {
+    join.disabled = true;
+    try {
+      const result = await request('/api/series/report', {
+        auth: true, body: { thread, date: week.date, on: !joined },
+      });
+      joined = result.on ?? Boolean(result.already);
+      updateJoinButton(join, joined);
+      feedback.textContent = joined ? '已登記參加。' : '已取消參加。';
+    } catch (error) {
+      feedback.textContent = error.message;
+    } finally {
+      join.disabled = false;
+    }
+  });
+  actions.append(discuss, join);
+  content.append(node('strong', name), actions, feedback);
+  card.append(gatheringDate(week.date), content);
+  return card;
+}
+
+function loadSeries(fresh = false) {
+  if ((seriesLoaded && !fresh) || seriesLoading) return;
   seriesStatus.textContent = '正在載入團契系列…';
-  seriesLoading = request('/api/voyage/series', { auth: true }).then(({ series }) => {
+  seriesLoading = request('/api/voyage/series', { auth: true, fresh }).then(({ series }) => {
+    upcomingSeries = series;
+    seriesFailed = false;
+    renderBulletin();
     seriesList.replaceChildren(...series.map(entry => {
       const group = node('details', '', 'gathering-series-group');
       group.open = entry.current;
@@ -231,24 +287,18 @@ function loadSeries() {
       if (entry.current) title.append(' ', node('span', '目前系列', 'event-region'));
       group.append(title);
       if (entry.subtitle) group.append(node('p', entry.subtitle));
-      for (const week of entry.weeks) {
-        const name = week.topic || '第 ' + week.n + ' 週';
-        const link = iconLink('參與討論：' + name, 'discussion');
-        link.href = '#series-discussion/' + entry.id + '.' + week.n;
-        link.classList.add('card', 'gathering-card', 'bulletin-event');
-        link.prepend(gatheringDate(week.date), node('strong', name, 'bulletin-event-text'));
-        group.append(link);
-      }
-      if (!entry.weeks.length) group.append(node('p', '尚未安排聚會。'));
+      group.append(...entry.weeks.map(week => seriesWeekCard(entry, week)));
       return group;
     }));
-    seriesStatus.textContent = series.length ? '' : '目前沒有團契系列。';
+    seriesStatus.textContent = series.length ? '' : '目前沒有近期團契聚會。';
     seriesLoaded = true;
-  }).catch(error => { seriesStatus.textContent = error.message; })
-    .finally(() => { seriesLoading = null; });
+  }).catch(error => {
+    seriesFailed = true;
+    seriesStatus.textContent = error.message;
+    renderBulletin();
+    reload.hidden = false;
+  }).finally(() => { seriesLoading = null; });
 }
-window.addEventListener('hashchange', loadSeries);
-loadSeries();
 
 async function renderDiscussion() {
   const serial = ++discussionRequest;
@@ -372,7 +422,11 @@ form.addEventListener('submit', async event => {
   }
 });
 
-reload.addEventListener('click', () => loadEvents(true));
+reload.addEventListener('click', () => {
+  loadEvents(true);
+  loadSeries(true);
+});
+window.addEventListener('hashchange', () => loadSeries());
 window.addEventListener('hashchange', renderDiscussion);
 try {
   const draft = JSON.parse(sessionStorage.getItem('voyage-event-form'));
@@ -382,4 +436,5 @@ try {
 } catch {}
 updateMode();
 loadEvents();
+loadSeries();
 renderDiscussion();
