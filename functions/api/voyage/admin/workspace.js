@@ -3,7 +3,7 @@ import {
   DB, P, W, HttpError, boatMap, captainBoats, findMember, handle, id, isSupervisor,
   json, notion, queryAll, readJson, updatePage, verifyLine,
 } from '../../../../lib/notion.js';
-import { eventRegion } from '../../../../lib/voyage-events.js';
+import { eventRegion, ownerProperty } from '../../../../lib/voyage-events.js';
 
 const pageId = /^[0-9a-f]{32}$/i;
 
@@ -15,13 +15,12 @@ async function identity(env, request) {
 }
 
 function ownsEvent(env, event, member) {
-  return Boolean(env.VOYAGE_EVENT_OWNER_PROPERTY &&
-    P.rel(event, env.VOYAGE_EVENT_OWNER_PROPERTY).includes(id(member)));
+  return P.rel(event, ownerProperty(env)).includes(id(member));
 }
 
 export const onRequestGet = handle(async ({ env, request }) => {
   const { member, supervisor } = await identity(env, request);
-  const owner = env.VOYAGE_EVENT_OWNER_PROPERTY;
+  const owner = ownerProperty(env);
   if (new URL(request.url).searchParams.get('access') === '1') {
     if (supervisor || captainBoats(member, await boatMap(env)).length) return json({ allowed: true });
     if (!owner) return json({ allowed: false });

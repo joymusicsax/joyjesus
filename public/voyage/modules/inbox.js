@@ -295,6 +295,10 @@ const pushMail = document.querySelector('#push-mail');
 const pushComment = document.querySelector('#push-comment');
 
 function openPost(notice) {
+  if (notice.kind === 'attend' || notice.kind === 'digest') {
+    location.hash = '#gatherings';
+    return;
+  }
   const url = new URL(location.href);
   url.search = '';
   url.searchParams.set('post', notice.threadKind + '.' + notice.threadId);
@@ -307,7 +311,7 @@ function noticeItem(notice) {
   const item = node('article', '', 'card notice-item' + (notice.read ? '' : ' unread'));
   const text = node('div', '');
   text.append(node('strong', notice.text), node('p', stamp.format(notice.timestamp), 'post-date'));
-  const open = node('button', '查看貼文', 'button secondary');
+  const open = node('button', notice.kind === 'attend' || notice.kind === 'digest' ? '查看聚會' : '查看貼文', 'button secondary');
   open.type = 'button';
   open.addEventListener('click', async () => {
     if (!notice.read) {

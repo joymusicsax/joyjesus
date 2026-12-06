@@ -4,6 +4,7 @@ import { seriesWeek } from '../../../lib/voyage-series.js';
 //   on=true  舉手：新增一筆「舉手參加」紀錄（確認狀態＝待確認），讓同工提前知道人數
 //   on=false 放下手：刪除自己還沒被確認的那筆
 // 聚會過後，船長／督導在船長甲板確認出席 → 已確認＝完成這一週
+import { noteAttendance } from '../../../lib/voyage-mail.js';
 import { DB, notion, queryAll, createPage, P, W, id, handle, json, verifyLine, findMember, readJson, nowTW, HttpError, currentSeries, todayTW } from '../../../lib/notion.js';
 
 export const onRequestPost = handle(async ({ env, request }) => {
@@ -34,6 +35,7 @@ export const onRequestPost = handle(async ({ env, request }) => {
   if (on === false) {
     if (active.some((lg) => P.select(lg, '確認狀態') !== '待確認')) throw new HttpError(400, '船長已經確認你出席了，不能取消');
     await Promise.all(active.map((lg) => notion(env, 'pages/' + id(lg), { archived: true }, 'PATCH')));
+    await noteAttendance(env, { member: m, date, topic: wk.topic || s.name, on: false });
     return json({ ok: true, on: false });
   }
   if (active.length) return json({ ok: true, already: true });
@@ -46,5 +48,6 @@ export const onRequestPost = handle(async ({ env, request }) => {
     '紀錄方式': W.select('舉手參加'),
     '確認狀態': W.select('待確認'),
   });
+  await noteAttendance(env, { member: m, date, topic: wk.topic || s.name, on: true });
   return json({ ok: true, on: true });
 });

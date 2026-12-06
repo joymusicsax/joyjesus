@@ -1,4 +1,4 @@
-import { emptyGifts, giftScores } from '../../lib/voyage-gifts.js';
+import { emptyGifts, giftScores, giftTotal } from '../../lib/voyage-gifts.js';
 // 自我介紹
 // GET  /api/intro — 船員介紹列表
 // POST /api/intro — 更新自己的自我介紹  body: { place, placeOther?, intro, scope }
@@ -53,7 +53,14 @@ export const onRequestGet = handle(async ({ env, request }) => {
         ...(withGifts ? { gifts: scores ? scores.get(id(r)) || emptyGifts() : null } : {}),
       };
     });
-  list.sort((a, b) => (b.mine - a.mine));
+  // 有算出經驗值時依 xp 由高到低排行（同分同名次，原本的加入日期順序為次序）；算不出來時自己排最前面。
+  if (withGifts && scores) {
+    list.forEach(entry => { entry.xp = giftTotal(entry.gifts); });
+    list.sort((a, b) => b.xp - a.xp);
+    list.forEach((entry, index) => { entry.rank = index > 0 && entry.xp === list[index - 1].xp ? list[index - 1].rank : index + 1; });
+  } else {
+    list.sort((a, b) => (b.mine - a.mine));
+  }
   return json({ intros: list });
 });
 

@@ -39,7 +39,7 @@ export function giftRadar(scores, maximum) {
   figure.append(title);
   if (!scores) {
     const note = document.createElement('p');
-    note.textContent = '暫時無法載入積分。';
+    note.textContent = '暫時無法載入經驗值。';
     figure.append(note);
     return figure;
   }

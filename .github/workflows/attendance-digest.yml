@@ -1,0 +1,20 @@
+name: 聚會當天報名彙整
+
+# 每天台北時間 08:30（UTC 00:30）呼叫一次。不是聚會日時，伺服器不會發任何通知。
+# GitHub 的排程可能延遲數分鐘到數十分鐘。
+on:
+  schedule:
+    - cron: '30 0 * * *'
+  workflow_dispatch:
+
+jobs:
+  digest:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 呼叫報名彙整
+        env:
+          VOYAGE_CRON_SECRET: ${{ secrets.VOYAGE_CRON_SECRET }}
+        run: |
+          curl --fail-with-body --silent --show-error -X POST \
+            -H "X-Cron-Secret: $VOYAGE_CRON_SECRET" \
+            https://joyjesus-web.pages.dev/api/voyage/cron/attendance

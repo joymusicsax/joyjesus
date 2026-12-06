@@ -1,5 +1,5 @@
 import { DB, W, notion, handle, json, verifyLine, findMember, readJson, HttpError, id } from '../../../lib/notion.js';
-import { REGIONS } from '../../../lib/voyage-events.js';
+import { REGIONS, regionOption, ownerProperty } from '../../../lib/voyage-events.js';
 
 function text(value, limit) {
   return typeof value === 'string' ? value.trim().slice(0, limit) : '';
@@ -27,11 +27,14 @@ export const onRequestPost = handle(async ({ env, request }) => {
   }
   const service = body.category === 'service';
   const children = [paragraph('地點｜' + place), paragraph(notes)];
+  const fields = {};
   if (service) {
     const target = text(body.serviceFor, 80);
     const work = text(body.serviceWork, 500);
     if (!target || !work) throw new HttpError(400, '請填寫服務對象與需要協助的內容。');
     children.push(paragraph('服務對象｜' + target), paragraph('服務內容｜' + work));
+    fields['服務對象'] = W.text(target);
+    fields['服務內容'] = W.text(work);
   }
   if (mode === 'advanced') {
     const info = text(body.registrationInfo, 1500);
@@ -48,11 +51,17 @@ export const onRequestPost = handle(async ({ env, request }) => {
     children.push(paragraph('報名說明｜' + info), paragraph('開啟報名表', registrationUrl.href));
     if (deadline) children.push(paragraph('報名截止｜' + deadline.replace('T', ' ') + '（台灣時間）'));
     if (capacity) children.push(paragraph('活動名額｜' + Number(capacity)));
+    fields['報名連結'] = { url: registrationUrl.href };
+    fields['報名說明'] = W.text(info);
+    if (deadline) fields['報名截止'] = W.datetime(deadline + ':00+08:00');
+    if (capacity) fields['人數上限'] = W.num(Number(capacity));
   }
   const pg = await notion(env, 'pages', {
     parent: { database_id: DB.events },
     properties: {
-      ...(env.VOYAGE_EVENT_OWNER_PROPERTY ? { [env.VOYAGE_EVENT_OWNER_PROPERTY]: W.rel([id(member)]) } : {}),
+      [ownerProperty(env)]: W.rel([id(member)]),
+      '地區': W.select(regionOption(region)), '地點': W.text(place), '類別': W.select(service ? '服務' : '活動'),
+      ...fields,
       Name: W.title(title), Created: W.datetime(date + ':00+08:00'), Tags: W.select('團契活動'),
       '聚會形式': W.select(region === '線上' ? '線上' : region === '其他' ? '其他' : '實體'),
       '備註': W.text('【地區：' + region + '】' + (service ? '服務｜' : '') + date.slice(11) + '・' + place),
