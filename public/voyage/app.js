@@ -56,7 +56,7 @@ actionForm.addEventListener('submit', event => {
 
 function showView(moveFocus) {
   const action = memberActions[location.hash];
-  const route = location.hash.startsWith('#event-discussion/') ? '#event-discussion' : ['#survey-small', '#survey-big'].includes(location.hash) ? '#survey' : location.hash;
+  const route = location.hash.startsWith('#event-discussion/') ? '#event-discussion' : ['#survey-small', '#survey-big'].includes(location.hash) ? '#survey' : location.hash === '#start-service' ? '#start-event' : location.hash;
   const view = action ? document.querySelector('#member-action') :
     views.find(section => '#' + section.id === route) ?? views[0];
   if (action) {

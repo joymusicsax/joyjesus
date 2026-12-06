@@ -177,3 +177,14 @@ audio { display: block; width: 100%; max-width: 26rem; margin-top: .65rem; }
 .shared-replies { margin-top: .75rem; border-top: 1px solid var(--line); padding-top: .55rem; }
 .shared-replies form { margin-top: .55rem; }
 .shared-replies .button { margin-top: .4rem; }
+.gift-figure { margin: .65rem 0 1rem; text-align: center; }
+.gift-figure figcaption { font-weight: 750; }
+.gift-radar { display: block; width: 100%; max-width: 20rem; margin-inline: auto; color: var(--ink); }
+.gift-radar text { fill: currentColor; font-size: 13px; font-weight: 650; }
+.gift-grid-line { fill: none; stroke: #c4d7ce; stroke-width: 1.2; }
+.gift-area { fill: #55b19955; stroke: var(--sea); stroke-width: 1.8; stroke-linejoin: round; }
+.gift-point { fill: var(--sea); }
+.gift-values { display: grid; grid-template-columns: repeat(auto-fit, minmax(4.5rem, 1fr)); gap: .4rem; margin: .2rem 0 .45rem; }
+.gift-values dt { font-size: .84rem; }
+.gift-values dd { margin: 0; font-weight: 750; color: var(--sea); }
+.member-links[aria-label="發起"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }

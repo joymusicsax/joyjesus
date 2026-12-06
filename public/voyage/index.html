@@ -140,6 +140,7 @@
         </nav>
         <nav class="card member-links" aria-label="發起">
           <a href="#start-event" class="icon-link" aria-label="發起活動" title="發起活動"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#calendar-add"></use></svg><span class="shortcut-label">發起活動</span></a>
+          <a href="#start-service" class="icon-link" aria-label="發起服務" title="發起服務"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#heart"></use></svg><span class="shortcut-label">發起服務</span></a>
           <a href="#topic" class="icon-link" aria-label="發起討論" title="發起討論"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#discussion"></use></svg><span class="shortcut-label">發起討論</span></a>
           <a href="#start-challenge" class="icon-link" aria-label="發起挑戰" title="發起挑戰"><svg class="link-icon marine-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#fishing"></use></svg><span class="shortcut-label">發起挑戰</span></a>
         </nav>
@@ -190,6 +191,12 @@
       <a href="#member" class="icon-link" aria-label="返回會員中心" title="返回會員中心"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#back"></use></svg></a>
       <h1 id="new-event-title">發起活動</h1>
       <form class="card" id="event-form">
+        <input type="hidden" name="category" value="activity">
+        <fieldset id="event-service" hidden disabled>
+          <legend>服務內容</legend>
+          <label for="service-for">服務對象</label><input id="service-for" name="serviceFor" maxlength="80" required>
+          <label for="service-work">需要哪些服務協助？</label><textarea id="service-work" name="serviceWork" maxlength="500" rows="3" required></textarea>
+        </fieldset>
         <label for="event-mode">發起方式</label><select id="event-mode" name="mode"><option value="simple">簡易版</option><option value="advanced">進階版</option></select>
         <label for="event-region">地區標籤</label><select id="event-region" name="region" required><option value="">請選擇</option><option>北</option><option>中</option><option>南</option><option>東</option><option>線上</option><option>其他</option></select>
         <label for="event-title">活動名稱</label><input id="event-title" name="title" maxlength="80" required>
@@ -253,7 +260,7 @@
 
     <section id="gatherings" aria-labelledby="gatherings-title" hidden>
       <h1 id="gatherings-title">聚會消息</h1>
-      <div class="gathering-toolbar"><p class="post-date">團契近期活動</p><a href="#start-event" class="icon-link" aria-label="發起活動" title="發起活動"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#calendar-add"></use></svg></a></div>
+      <div class="gathering-toolbar"><p class="post-date">團契近期活動</p><div class="actions"><a href="#start-service" class="icon-link" aria-label="發起服務" title="發起服務"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#heart"></use></svg></a><a href="#start-event" class="icon-link" aria-label="發起活動" title="發起活動"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#calendar-add"></use></svg></a></div></div>
       <button class="button secondary" id="reload-events" type="button" hidden>重新載入</button>
       <div id="event-list" class="gathering-list" tabindex="0" role="region" aria-label="聚會卡片，可向下捲動"></div>
       <p id="meeting-status" role="status"></p>

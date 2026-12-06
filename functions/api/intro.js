@@ -1,3 +1,4 @@
+import { emptyGifts, giftScores } from '../../lib/voyage-gifts.js';
 // 自我介紹
 // GET  /api/intro — 船員介紹列表
 // POST /api/intro — 更新自己的自我介紹  body: { place, placeOther?, intro, scope }
@@ -22,7 +23,14 @@ export const onRequestGet = handle(async ({ env, request }) => {
   const myCapBoats = captainBoats(me, bm);
   const sup = isSupervisor(me);
 
-  const rows = await queryAll(env, DB.members, { sorts: [{ property: '加入日期', direction: 'descending' }] });
+  const withGifts = new URL(request.url).searchParams.get('gifts') === '1';
+  const [rows, scores] = await Promise.all([
+    queryAll(env, DB.members, { sorts: [{ property: '加入日期', direction: 'descending' }] }),
+    withGifts ? giftScores(env).catch(error => {
+      console.error('Voyage scores:', error.message);
+      return null;
+    }) : null,
+  ]);
   const list = rows
     .filter((r) => P.select(r, '狀態') !== '暫時停泊')
     .map((r) => {
@@ -41,6 +49,7 @@ export const onRequestGet = handle(async ({ env, request }) => {
         scope: canSee ? scope : '',
         boat: canSee && b && bm.byId[b] ? P.title(bm.byId[b], '船名') : '',
         mine,
+        ...(withGifts ? { gifts: scores ? scores.get(id(r)) || emptyGifts() : null } : {}),
       };
     });
   list.sort((a, b) => (b.mine - a.mine));

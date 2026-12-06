@@ -27,6 +27,7 @@ export const onRequestGet = handle(async ({ env, request }) => {
     title: P.title(pg, 'Name'),
     date: P.date(pg, 'Created'),
     region: eventRegion(pg),
+    ...(P.text(pg, '備註').includes('】服務｜') ? { category: 'service' } : {}),
     kind: P.select(pg, '聚會形式'),        // 線上／實體／其他／null
     type: P.select(pg, 'Tags'),            // 團契內容／團契活動
     featured: P.check(pg, '顯示在下一站'),

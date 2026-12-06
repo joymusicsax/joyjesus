@@ -1,3 +1,4 @@
+import { giftRadar, giftScale, giftTotal } from './modules/gifts.js';
 import { replyPanel } from './modules/replies.js';
 import { login, request } from './modules/api.js';
 import { regions } from './modules/places.js';
@@ -421,14 +422,14 @@ import { regions } from './modules/places.js';
     dialog.append(title);
     const details = element('dl', '');
     for (const [label, value] of [
-      ['居住地區', member.city], ['所屬小船', member.boat], ['自我介紹', member.intro || (member.hidden ? '依本人隱私設定隱藏' : '')], ['徽章', member.badges],
+      ['居住地區', member.city], ['所屬小船', member.boat], ['自我介紹', member.intro || (member.hidden ? '依本人隱私設定隱藏' : '')], ['總積分', member.gifts ? giftTotal(member.gifts) + ' 分' : '暫時無法載入'],
     ]) {
       details.append(element('dt', label), element('dd', value || '尚未填寫'));
     }
     const close = element('button', '關閉', 'button secondary');
     close.type = 'button';
     close.addEventListener('click', () => dialog.close());
-    dialog.append(details, close);
+    dialog.append(details, giftRadar(member.gifts, giftScale(crew)), close);
     dialog.addEventListener('close', () => {
       dialog.remove();
       trigger.focus();
@@ -459,7 +460,7 @@ import { regions } from './modules/places.js';
     paintAvatar(avatar, member);
     const left = element('span', '', 'crew-left');
     left.append(avatar);
-    if (member.badges) left.append(element('span', member.badges, 'crew-meta'));
+    left.append(element('span', member.gifts ? '總積分 ' + giftTotal(member.gifts) + ' 分' : '積分暫不可用', 'crew-meta'));
     const info = element('span', '', 'crew-info');
     info.append(element('strong', member.nickname || '我的名片'));
     info.append(element('span', [member.city, member.boat].filter(Boolean).join('・'), 'crew-meta'));
@@ -503,13 +504,12 @@ import { regions } from './modules/places.js';
     loadingDirectory = (async () => {
       try {
         const [{ intros }, data] = await Promise.all([
-          request('/api/intro', { auth: true }),
+          request('/api/intro?gifts=1', { auth: true }),
           request('/api/me', { auth: true }),
         ]);
-        const badges = [...new Set((data.badges || []).filter(badge => badge.done).map(badge => badge.name))].join('、');
         crew = intros.map(entry => ({
           nickname: entry.name, city: entry.region, intro: entry.intro, boat: entry.boat,
-          hidden: entry.hidden, scope: entry.scope, mine: entry.mine, badges: entry.mine ? badges : '',
+          hidden: entry.hidden, scope: entry.scope, mine: entry.mine, gifts: entry.gifts,
         }));
         profile = crew.find(member => member.mine);
         assignedBoat = data.boat?.name || undefined;
@@ -549,6 +549,7 @@ import { regions } from './modules/places.js';
   document.querySelector('#member-profile-login').addEventListener('click', () => refreshDirectory(true));
   document.querySelector('#crew-login').addEventListener('click', () => refreshDirectory(true));
   window.addEventListener('hashchange', refreshForRoute);
+  document.addEventListener('voyage-gift-updated', refreshForRoute);
   profilePlace.addEventListener('change', updatePlace);
   profileForm.addEventListener('submit', async event => {
     event.preventDefault();

@@ -99,6 +99,7 @@ function renderCards() {
     const title = node('h2', event.title);
     const header = node('div', '', 'gathering-card-heading');
     header.append(title, node('span', event.region || '其他', 'event-region'));
+    if (event.category === 'service') header.append(node('span', '服務', 'event-region'));
     const actions = node('div', '', 'gathering-actions');
     const discuss = iconLink('討論', 'discussion');
     discuss.classList.add('button', 'secondary');
@@ -213,6 +214,15 @@ async function renderDiscussion() {
   panel.append(card);
 }
 
+function updateService() {
+  const service = location.hash === '#start-service';
+  const fields = document.querySelector('#event-service');
+  fields.hidden = fields.disabled = !service;
+  form.elements.category.value = service ? 'service' : 'activity';
+  document.querySelector('#new-event-title').textContent = service ? '發起服務' : '發起活動';
+}
+window.addEventListener('hashchange', updateService);
+updateService();
 function updateMode() {
   advanced.hidden = advanced.disabled = form.elements.mode.value !== 'advanced';
 }
@@ -220,6 +230,7 @@ form.elements.mode.addEventListener('change', updateMode);
 form.addEventListener('submit', async event => {
   event.preventDefault();
   const button = form.querySelector('button');
+  updateService();
   const values = Object.fromEntries([...new FormData(form)].map(([key, value]) => [key, value.trim()]));
   button.disabled = true;
   status.textContent = '正在發佈到 Notion…';
@@ -245,7 +256,7 @@ window.addEventListener('hashchange', renderDiscussion);
 try {
   const draft = JSON.parse(sessionStorage.getItem('voyage-event-form'));
   if (draft) for (const [name, value] of Object.entries(draft)) {
-    if (form.elements[name]) form.elements[name].value = value;
+    if (name !== 'category' && form.elements[name]) form.elements[name].value = value;
   }
 } catch {}
 updateMode();

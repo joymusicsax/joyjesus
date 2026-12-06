@@ -25,7 +25,14 @@ export const onRequestPost = handle(async ({ env, request }) => {
   if (!title || !place || !notes || !validDate(date) || !REGIONS.includes(region) || !['simple', 'advanced'].includes(mode)) {
     throw new HttpError(400, '請填寫活動名稱、日期、地點、地區與介紹。');
   }
+  const service = body.category === 'service';
   const children = [paragraph('地點｜' + place), paragraph(notes)];
+  if (service) {
+    const target = text(body.serviceFor, 80);
+    const work = text(body.serviceWork, 500);
+    if (!target || !work) throw new HttpError(400, '請填寫服務對象與需要協助的內容。');
+    children.push(paragraph('服務對象｜' + target), paragraph('服務內容｜' + work));
+  }
   if (mode === 'advanced') {
     const info = text(body.registrationInfo, 1500);
     const url = text(body.registrationUrl, 500);
@@ -48,7 +55,7 @@ export const onRequestPost = handle(async ({ env, request }) => {
       ...(env.VOYAGE_EVENT_OWNER_PROPERTY ? { [env.VOYAGE_EVENT_OWNER_PROPERTY]: W.rel([id(member)]) } : {}),
       Name: W.title(title), Created: W.datetime(date + ':00+08:00'), Tags: W.select('團契活動'),
       '聚會形式': W.select(region === '線上' ? '線上' : region === '其他' ? '其他' : '實體'),
-      '備註': W.text('【地區：' + region + '】' + date.slice(11) + '・' + place),
+      '備註': W.text('【地區：' + region + '】' + (service ? '服務｜' : '') + date.slice(11) + '・' + place),
     },
     children,
   });

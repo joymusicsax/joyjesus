@@ -22,6 +22,14 @@ export function replyPanel(kind, threadId, localNotes = []) {
   label.append(text);
   const send = node('button', '送出留言', 'button');
   send.type = 'submit';
+  let intent;
+  if (kind === 'event') {
+    const selectLabel = node('label', '留言類型');
+    intent = document.createElement('select');
+    intent.append(new Option('一般回應', 'comment'), new Option('讀經提問', 'reading-question'));
+    selectLabel.append(intent);
+    form.append(selectLabel);
+  }
   form.append(label, send);
   panel.append(list, more, reload, form, status);
   let cursor;
@@ -80,7 +88,10 @@ export function replyPanel(kind, threadId, localNotes = []) {
     event.preventDefault();
     const value = text.value.trim();
     if (!value || send.disabled) return;
-    if (operation?.text !== value) operation = { text: value, operationId: crypto.randomUUID() };
+    const category = intent?.value || 'comment';
+    if (operation?.text !== value || operation.intent !== category) {
+      operation = { text: value, intent: category, operationId: crypto.randomUUID() };
+    }
     send.disabled = true;
     try {
       const data = await request('/api/voyage/replies', { auth: true, body: { kind, threadId, ...operation } });
@@ -88,6 +99,7 @@ export function replyPanel(kind, threadId, localNotes = []) {
       if (text.value.trim() === value) text.value = '';
       operation = undefined;
       status.textContent = '留言已發佈。';
+      document.dispatchEvent(new Event('voyage-gift-updated'));
     } catch (error) {
       status.textContent = error.message;
     } finally {
