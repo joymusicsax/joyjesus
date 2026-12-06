@@ -101,6 +101,9 @@ export function replyPanel(kind, threadId, localNotes = []) {
       const data = await request('/api/voyage/replies', { auth: true, body: { kind, threadId, ...operation } });
       show(data.reply);
       refreshPostActions(kind, threadId);
+      if (['event', 'series', 'reflection'].includes(kind)) {
+        document.dispatchEvent(new Event('voyage-discussion-updated'));
+      }
       if (text.value.trim() === value) text.value = '';
       operation = undefined;
       status.textContent = '留言已發佈。';

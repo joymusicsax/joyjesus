@@ -1,3 +1,5 @@
+import { iconLink } from './modules/icons.js';
+import { shareDestination } from './modules/line-share.js';
 import { openPostShare, postActions } from './modules/post-actions.js';
 import { renderLegacyPrayer } from './modules/member-prayer.js';
 import { giftRadar, giftScale, giftTotal } from './modules/gifts.js';
@@ -120,6 +122,21 @@ import { regions } from './modules/places.js';
     return article;
   }
 
+  function makeDiscussionPost(post) {
+    const article = element('article', '', 'card');
+    const { kind, id, title } = post.discussion;
+    const source = iconLink('返回討論串：' + title, 'discussion');
+    source.classList.add('discussion-source');
+    source.href = kind === 'reflection' ? shareDestination(kind, id, 'comments') :
+      '#' + kind + '-discussion/' + id;
+    source.append(element('span', title));
+    const date = element('time', dateFormat.format(post.timestamp), 'post-date');
+    date.dateTime = new Date(post.timestamp).toISOString();
+    article.append(element('p', '團契主題回應', 'eyebrow'), source,
+      element('h3', post.author), date, element('p', post.body, 'post-text'));
+    return article;
+  }
+
   function availableTimeline() {
     const newestUnseen = Math.max(
       sharedNext ? sharedPosts.at(-1)?.timestamp ?? Infinity : -Infinity,
@@ -135,7 +152,9 @@ import { regions } from './modules/places.js';
     const entries = pending.slice(0, Math.max(0, limit - displayed));
     if (entries.length) feedList.querySelector('[data-empty]')?.remove();
     for (const post of entries) {
-      feedList.append(post.legacy ? renderLegacyPrayer(post.legacy, { timeline: true }) : makePost(post));
+      const card = post.legacy ? renderLegacyPrayer(post.legacy, { timeline: true }) :
+        post.discussion ? makeDiscussionPost(post) : makePost(post);
+      feedList.append(card);
       timelineIds.add(post.id);
     }
     displayed += entries.length;
@@ -156,7 +175,7 @@ import { regions } from './modules/places.js';
     }
     renderBoatFeed();
     const prayers = document.querySelector('#prayer-feed');
-    const prayerPosts = allPosts().filter(post => post.kind !== 'light' && post.audience !== 'friends');
+    const prayerPosts = allPosts().filter(post => post.kind !== 'light' && post.audience !== 'friends' && !post.discussion);
     prayers.replaceChildren(...(prayerPosts.length ? prayerPosts.map(post => {
       const article = makePost(post);
       const response = element('button', '為你禱告', 'button secondary prayer-response');
@@ -198,7 +217,7 @@ import { regions } from './modules/places.js';
       ? '你目前未登船。加入小船後，就能在這裡查看同船成員發布的內容。'
       : boat + '・顯示同船成員的分享';
     const items = boat === '未登船' ? [] : allPosts().filter(post =>
-      post.boat === boat && post.audience !== 'friends');
+      !post.discussion && post.boat === boat && post.audience !== 'friends');
     list.replaceChildren(...(items.length ? items.map(makePost) :
       (boat === '未登船' ? [] : [element('p', '目前沒有同船成員的分享。')])));
   }
@@ -793,6 +812,14 @@ import { regions } from './modules/places.js';
   renderCrew();
   refreshForRoute();
   resetFeed();
+  let discussionChanged = false;
+  document.addEventListener('voyage-discussion-updated', () => { discussionChanged = true; });
+  window.addEventListener('hashchange', () => {
+    if (discussionChanged && ['', '#home'].includes(location.hash) && !sharedLoading) {
+      discussionChanged = false;
+      loadShared();
+    }
+  });
   loadShared();
   if (['#prayers', '#interactions'].includes(location.hash)) loadMine();
   openDatabase().then(async db => {

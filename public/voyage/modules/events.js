@@ -99,7 +99,8 @@ function gatheringDate(value) {
 function renderBulletin() {
   const rows = [['實體', 'calendar'], ['線上', 'discussion']].map(([kind, icon]) => {
     const matches = events.filter(event => event.kind === kind);
-    const event = matches.find(event => event.featured) || matches[0];
+    const event = kind === '線上' ? matches.sort((first, second) => Date.parse(first.date) - Date.parse(second.date))[0] :
+      matches.find(event => event.featured) || matches[0];
     if (!event) return node('p', '目前沒有近期' + kind + '聚會。');
     const row = iconLink('開啟' + kind + '聚會：' + event.title, icon);
     row.classList.add('card', 'gathering-card', 'bulletin-event');

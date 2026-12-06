@@ -42,7 +42,10 @@ button, summary { cursor: pointer; }
 #reflection-form, #crew-list, .composer, .tasks { margin-top: .8rem; }
 .nav { position: sticky; top: 0; z-index: 2; justify-content: space-around; border-block: 1px solid var(--line); }
 .nav a { padding-inline: .5rem; }
-.bulletin { border-left: 4px solid var(--sea); }
+.bulletin { background: #174547; color: #f5fbfa; border-color: #174547; }
+.bulletin .bulletin-event { background: #23585a; color: #f5fbfa; border-color: #477375; }
+.bulletin .bulletin-event:hover, .bulletin .bulletin-event:focus-visible { background: #2c6668; }
+.bulletin .bulletin-event .eyebrow { color: #d5efea; }
 .post-options { display: flex; flex-wrap: wrap; gap: .35rem .65rem; border: 0; padding: 0; margin: .75rem 0; }
 .post-options legend { font-size: .9rem; color: var(--muted); }
 .post-options label { display: inline-flex; align-items: center; gap: .25rem; margin: 0; padding: .35rem .5rem; border: 1px solid var(--line); border-radius: .5rem; }
@@ -170,7 +173,7 @@ audio { display: block; width: 100%; max-width: 26rem; margin-top: .65rem; }
 .member-links .link-icon { width: 2rem; height: 2rem; }
 .member-links .marine-icon { width: 2.8rem; height: 2.8rem; }
 .gathering-actions .icon-link { padding: 0; }
-a.gathering-card.bulletin-event { grid-template-columns: 4.25rem minmax(0, 1fr) auto; justify-items: stretch; text-align: left; }
+a.gathering-card.bulletin-event { grid-template-columns: 4.25rem minmax(0, 1fr) auto; justify-items: stretch; text-align: left; text-decoration: none; }
 .bulletin-event-text { display: grid; min-width: 0; overflow-wrap: anywhere; }
 .bulletin-event-text .eyebrow { margin: 0; }
 .nav .icon-link { grid-template-rows: 2.2rem auto; gap: .15rem; }
@@ -209,6 +212,9 @@ a.gathering-card.bulletin-event { grid-template-columns: 4.25rem minmax(0, 1fr) 
 .line-share-cta { display: block; margin-top: .4rem; padding: .35rem; text-align: center; border-radius: .45rem; color: #15595b; background: #dcefea; font-weight: 650; }
 .post-share { max-height: 90dvh; overflow: auto; }
 
-#gathering-series { margin-top: 1rem; }
+#gathering-series { margin-top: 0; }
 .gathering-series-group > summary { cursor: pointer; padding: .45rem 0; }
 .gathering-series-group > a { margin-top: .45rem; }
+
+#meeting-status:empty { display: none; }
+.discussion-source { display: inline-flex; gap: .4rem; justify-content: flex-start; text-decoration: none; font-weight: 700; }
