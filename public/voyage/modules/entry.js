@@ -4,6 +4,7 @@ const gate = document.querySelector('#line-gate');
 const app = document.querySelector('#voyage-app');
 const button = document.querySelector('#line-gate-sign-in');
 const status = document.querySelector('#line-gate-status');
+let renew = false;
 
 async function openVoyage() {
   const { registered, picture } = await request('/api/voyage/session', { auth: true });
@@ -33,7 +34,9 @@ async function openVoyage() {
 }
 
 function ready(error) {
-  status.textContent = error?.status === 401 ? '' : (error?.message || '');
+  renew = error?.code === 'LINE_RENEW_REQUIRED';
+  status.textContent = error?.code === 'LINE_LOGIN_REQUIRED' ? '' : (error?.message || '');
+  button.textContent = renew ? '重新登入 LINE' : '使用 LINE 登入';
   button.disabled = false;
 }
 
@@ -41,7 +44,7 @@ button.addEventListener('click', async () => {
   button.disabled = true;
   status.textContent = '正在連結 LINE 帳號…';
   try {
-    if (await login()) await openVoyage();
+    if (await login({ renew })) await openVoyage();
   } catch (error) {
     ready(error);
   }

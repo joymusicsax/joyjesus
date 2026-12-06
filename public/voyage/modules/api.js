@@ -1,4 +1,5 @@
 let lineSetup;
+let lineAppId;
 
 async function line() {
   lineSetup ||= (async () => {
@@ -22,7 +23,8 @@ async function line() {
         document.head.append(script);
       });
     }
-    await window.liff.init({ liffId: config.liffId });
+    lineAppId = config.liffId;
+    await window.liff.init({ liffId: lineAppId });
     return window.liff;
   })().catch(error => {
     lineSetup = undefined;
@@ -31,10 +33,46 @@ async function line() {
   return lineSetup;
 }
 
-export async function login() {
+function tokenExpiring(token) {
+  try {
+    const payload = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    const { exp } = JSON.parse(atob(payload));
+    return typeof exp === 'number' && exp * 1000 <= Date.now() + 30_000;
+  } catch {
+    return false;
+  }
+}
+
+function signInError(message, code) {
+  const error = new Error(message);
+  error.status = 401;
+  error.code = code;
+  return error;
+}
+
+export async function login({ renew = false } = {}) {
   const liff = await line();
-  if (liff.isLoggedIn()) return true;
-  liff.login({ redirectUri: location.href });
+  const signedIn = liff.isLoggedIn();
+  const token = signedIn ? liff.getIDToken() : null;
+  if (!renew && signedIn && token && !tokenExpiring(token)) return true;
+
+  if (liff.isInClient?.()) {
+    const native = new URL('https://miniapp.line.me/' + lineAppId);
+    const current = new URL(location.href);
+    const routes = { '/liff/admin/': '/admin/', '/liff/log': '/log', '/liff/news': '/news', '/liff/deck': '/deck' };
+    native.pathname += routes[current.pathname] || '';
+    native.hash = current.hash;
+    const mode = current.searchParams.get('env');
+    if (mode) native.searchParams.set('env', mode);
+    location.assign(native.href);
+    return false;
+  }
+  if (signedIn) liff.logout();
+  const redirect = new URL(location.href);
+  for (const key of ['code', 'state', 'liff.state', 'liffClientId', 'error', 'error_description']) {
+    redirect.searchParams.delete(key);
+  }
+  liff.login({ redirectUri: redirect.href });
   return false;
 }
 
@@ -49,10 +87,10 @@ export async function request(path, { auth = false, body, fresh = false } = {}) 
     const liff = await line();
     const token = liff.getIDToken();
     if (!token) {
-      const error = new Error('請先用 LINE 登入。');
-      error.status = 401;
-      throw error;
+      if (liff.isLoggedIn()) throw signInError('LINE 憑證未取得，請重新登入。', 'LINE_RENEW_REQUIRED');
+      throw signInError('請先用 LINE 登入。', 'LINE_LOGIN_REQUIRED');
     }
+    if (tokenExpiring(token)) throw signInError('LINE 登入已過期，請重新登入。', 'LINE_RENEW_REQUIRED');
     headers.set('Authorization', 'Bearer ' + token);
   }
   if (body) headers.set('Content-Type', 'application/json');
@@ -62,6 +100,7 @@ export async function request(path, { auth = false, body, fresh = false } = {}) 
   });
   const data = await response.json().catch(() => null);
   if (!response.ok || !data) {
+    if (auth && response.status === 401) throw signInError('LINE 登入已過期或驗證未通過，請重新登入。', 'LINE_RENEW_REQUIRED');
     const error = new Error(data?.code === 'VOYAGE_POST_STORAGE' ? '貼文資料庫暫時無法寫入（POST_STORAGE）。' : response.status >= 500 || !data ? '目前無法連線到團契資料，請稍後再試。' : data.error || '操作失敗。');
     error.status = response.status;
     throw error;
