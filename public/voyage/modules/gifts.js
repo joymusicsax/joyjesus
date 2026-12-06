@@ -12,8 +12,8 @@ export function giftTotal(scores) {
 }
 
 export function giftScale(crew) {
-  const maximum = Math.max(100, ...crew.flatMap(member => axes.map(([id]) => Number(member.gifts?.[id]) || 0)));
-  return Math.ceil(maximum / 100) * 100;
+  const maximum = Math.max(50, ...crew.flatMap(member => axes.map(([id]) => Number(member.gifts?.[id]) || 0)));
+  return Math.ceil(maximum / 50) * 50;
 }
 
 function shape(tag, attributes) {
@@ -43,7 +43,7 @@ export function giftRadar(scores, maximum) {
     figure.append(note);
     return figure;
   }
-  const svg = shape('svg', { viewBox: '0 0 300 208', class: 'gift-radar', 'aria-hidden': 'true' });
+  const svg = shape('svg', { viewBox: '0 0 300 208', class: 'gift-radar', 'role': 'img', 'aria-label': '五種恩賜的雷達圖' });
   const radius = 65;
   for (const fraction of [0.25, 0.5, 0.75, 1]) {
     svg.append(shape('polygon', { points: polygon(axes.map((_, i) => coordinate(i, radius * fraction))), class: 'gift-grid-line' }));
@@ -59,20 +59,6 @@ export function giftRadar(scores, maximum) {
   const points = axes.map(([key], index) => coordinate(index, radius * (Number(scores[key]) || 0) / maximum));
   svg.append(shape('polygon', { points: polygon(points), class: 'gift-area' }));
   for (const [cx, cy] of points) svg.append(shape('circle', { cx, cy, r: 2.7, class: 'gift-point' }));
-  const legend = document.createElement('dl');
-  legend.className = 'gift-values';
-  for (const [key, name] of axes) {
-    const column = document.createElement('div');
-    const label = document.createElement('dt');
-    const value = document.createElement('dd');
-    label.textContent = name;
-    value.textContent = (Number(scores[key]) || 0) + ' 分';
-    column.append(label, value);
-    legend.append(column);
-  }
-  const scale = document.createElement('p');
-  scale.className = 'post-date';
-  scale.textContent = '外圈 ' + maximum + ' 分';
-  figure.append(svg, legend, scale);
+  figure.append(svg);
   return figure;
 }

@@ -30,6 +30,12 @@ function activityFor(event) {
   return read('voyage-event-participation-' + event.id, { joined: false, replies: [] });
 }
 
+// 把「參加」登記到伺服器（待船長確認出席）。失敗不影響本機的參加紀錄。
+async function reportAttendance(event, on) {
+  try { await request('/api/voyage/event-attend', { auth: true, body: { id: event.id, on } }); }
+  catch (error) { meetingStatus.textContent = error.message; }
+}
+
 function storeActivity(event, activity, feedback, message) {
   return write('voyage-event-participation-' + event.id, activity, feedback, message);
 }
@@ -88,6 +94,7 @@ cancelJoin.addEventListener('click', () => {
   const next = { ...activityFor(event), joined: false };
   if (!storeActivity(event, next, meetingStatus, '已取消參加。')) return;
   updateJoinButton(joinButton, false);
+  reportAttendance(event, false);
   dialog.close();
 });
 
@@ -368,6 +375,7 @@ async function renderDiscussion() {
       const current = activityFor(event);
       if (!current.joined && !storeActivity(event, { ...current, joined: true }, meetingStatus, '已登記參加。')) return;
       updateJoinButton(join, true);
+      if (!current.joined) reportAttendance(event, true);
       showCalendar(calendarEvent, join, !current.joined);
     });
     if (new URL(location.href).searchParams.get('action') === 'join') {
