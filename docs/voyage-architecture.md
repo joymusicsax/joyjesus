@@ -57,6 +57,10 @@ flowchart TB
 用戶端模組位於 `public/voyage/modules/`，包含登船與分流、課程及五關任務、聚會舉手與活動管理。動態、代禱與名冊由 `community.js` 提供，主題討論與導覽由 `app.js` 提供，好友及站內信由 `mailbox.js` 提供。原型模組資料採本機儲存，正式教案、課程內容、Zoom 連結及跨帳號權限需在正式環境配置。
 
 
+## 登入碼
+
+LINE 的 ID token 只有 1 小時效期。成員用 LINE 驗證通過後，`POST /api/voyage/session` 替該裝置產生隨機登入碼，存在瀏覽器，ID token 過期時改用它。使用者看不到，沒有期限。伺服器只在 `VOYAGE_AUDIO`（KV）存雜湊，key 為 `session:<LINE userId>:<雜湊>`；刪掉某人這個開頭的資料，他的裝置就要重新登入。身分與權限仍每次從 Notion 讀取。登入碼不可改用會員編號，其他成員看得到編號。沒有綁定 KV 時不發登入碼。
+
 ## Notion 聚會與 LINE 登入
 
 - Cloudflare Pages 需設定 `VOYAGE_LIFF_ID`。在 LINE Developers 為新版設定 LIFF Endpoint，指向正式 Cloudflare 網域的 `/voyage/`，啟用 `openid` 和 `profile`。把相應 Channel ID 加入現有的 `LINE_CHANNEL_ID`。

@@ -50,11 +50,43 @@ function signInError(message, code) {
   return error;
 }
 
+// 航海日誌自己的登入碼：LINE 憑證 1 小時就過期，過期後改用這組碼。使用者看不到，也不用輸入。
+const codeName = () => 'joy_login:' + lineAppId;
+let codeRequest;
+
+function savedCode(liff) {
+  try {
+    const code = localStorage.getItem(codeName());
+    if (!code) return null;
+    // 同一台裝置換了 LINE 帳號，不能沿用前一個人的登入碼
+    const current = liff.getDecodedIDToken?.()?.sub;
+    if (current && code.split('.')[1] !== current) {
+      localStorage.removeItem(codeName());
+      return null;
+    }
+    return code;
+  } catch {
+    return null;
+  }
+}
+
+function forgetCode() {
+  try { localStorage.removeItem(codeName()); } catch {}
+}
+
+function keepCode(liff, token) {
+  if (savedCode(liff)) return;
+  codeRequest ||= fetch('/api/voyage/session', { method: 'POST', headers: { Authorization: 'Bearer ' + token } })
+    .then(response => response.ok ? response.json() : Promise.reject(new Error('login code')))
+    .then(data => { if (data.code) localStorage.setItem(codeName(), data.code); })
+    .catch(() => { codeRequest = undefined; });
+}
+
 export async function login({ renew = false } = {}) {
   const liff = await line();
   const signedIn = liff.isLoggedIn();
   const token = signedIn ? liff.getIDToken() : null;
-  if (!renew && signedIn && token && !tokenExpiring(token)) return true;
+  if (!renew && (savedCode(liff) || (signedIn && token && !tokenExpiring(token)))) return true;
 
   if (liff.isInClient?.()) {
     const native = new URL('https://miniapp.line.me/' + lineAppId);
@@ -83,22 +115,34 @@ export async function lineAvatar() {
 
 export async function request(path, { auth = false, body, fresh = false, blob = false } = {}) {
   const headers = new Headers();
+  let liff, lineToken, code;
   if (auth) {
-    const liff = await line();
+    liff = await line();
     const token = liff.getIDToken();
-    if (!token) {
+    if (token && !tokenExpiring(token)) lineToken = token;
+    else code = savedCode(liff);
+    if (!lineToken && !code) {
+      if (token) throw signInError('LINE 登入已過期，請重新登入。', 'LINE_RENEW_REQUIRED');
       if (liff.isLoggedIn()) throw signInError('LINE 憑證未取得，請重新登入。', 'LINE_RENEW_REQUIRED');
       throw signInError('請先用 LINE 登入。', 'LINE_LOGIN_REQUIRED');
     }
-    if (tokenExpiring(token)) throw signInError('LINE 登入已過期，請重新登入。', 'LINE_RENEW_REQUIRED');
-    headers.set('Authorization', 'Bearer ' + token);
+    headers.set('Authorization', 'Bearer ' + (lineToken || code));
   }
   const multipart = body instanceof FormData;
   if (body && !multipart) headers.set('Content-Type', 'application/json');
-  const response = await fetch(path, {
+  const send = () => fetch(path, {
     headers, method: body ? 'POST' : 'GET', body: multipart ? body : body ? JSON.stringify(body) : undefined,
     cache: fresh ? 'reload' : 'default',
   });
+  let response = await send();
+  // 手機時間不準時，過期的 LINE 憑證會看起來還能用；被退回就改用登入碼再送一次
+  if (lineToken && response.status === 401 && (code = savedCode(liff))) {
+    lineToken = undefined;
+    headers.set('Authorization', 'Bearer ' + code);
+    response = await send();
+  }
+  if (code && response.status === 401) forgetCode();
+  if (lineToken && response.ok) keepCode(liff, lineToken);
   if (blob && response.ok) return response.blob();
   const data = await response.json().catch(() => null);
   if (!response.ok || !data) {
