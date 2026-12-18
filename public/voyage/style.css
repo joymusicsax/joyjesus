@@ -46,6 +46,10 @@ button, summary { cursor: pointer; }
 .bulletin .bulletin-event { background: #23585a; color: #f5fbfa; border-color: #477375; }
 .bulletin .bulletin-event:hover, .bulletin .bulletin-event:focus-visible { background: #2c6668; }
 .bulletin .bulletin-event .eyebrow { color: #d5efea; }
+.home-video { margin-top: .8rem; }
+.video-frame { position: relative; aspect-ratio: 16 / 9; margin-block: .6rem .75rem; border-radius: .6rem; overflow: hidden; background: #000; }
+.video-frame[hidden] { display: none; }
+.video-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
 .xp-notice { margin-top: .8rem; }
 .xp-notice p { margin-block: .4rem .75rem; }
 .xp-guide { margin-top: .8rem; }
