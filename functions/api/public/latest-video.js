@@ -1,6 +1,6 @@
-// GET /api/public/latest-video — 首頁播放器：直播中、即將直播或最新一部影片
+// GET /api/public/latest-video — 首頁播放器要播的影片，以及團契回顧用的整份播放清單
 import { handle, json, HttpError } from '../../../lib/notion.js';
-import { latestFromPlaylist } from '../../../lib/videos.js';
+import { readPlaylist } from '../../../lib/videos.js';
 
 export const onRequestGet = handle(async ({ env, waitUntil }) => {
   if (!env.YOUTUBE_API_KEY) throw new HttpError(503, '影片暫時無法載入。');
@@ -8,10 +8,10 @@ export const onRequestGet = handle(async ({ env, waitUntil }) => {
   const cache = globalThis.caches?.default, key = new Request('https://joyjesus.com/__latest_video');
   const hit = cache && await cache.match(key);
   if (hit) return hit;
-  let video;
-  try { video = await latestFromPlaylist(env); }
+  let playlist;
+  try { playlist = await readPlaylist(env); }
   catch (e) { console.error(e.message); throw new HttpError(502, '影片暫時無法載入。'); }
-  const response = json({ video }, 200, 120);
+  const response = json(playlist, 200, 120);
   if (cache) waitUntil(cache.put(key, response.clone()));
   return response;
 });
