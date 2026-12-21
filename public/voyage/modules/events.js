@@ -139,7 +139,7 @@ function upcomingCard({ date, title, href, image }) {
 function renderBulletin() {
   const items = [
     ...events.map(event => ({ date: event.date, title: event.title, href: '#event-discussion/' + event.id, image: event.cover })),
-    ...seriesWeeks().map(({ entry, week }) => ({ date: week.date, title: week.topic || entry.name, href: '#series-discussion/' + entry.id + '.' + week.n, image: entry.visual })),
+    ...seriesWeeks().map(({ entry, week }) => ({ date: week.date, title: week.topic || entry.name, href: '#series-discussion/' + entry.id + '.' + week.n, image: week.cover || entry.visual })),
   ].sort((first, second) => dateInTaipei(first.date).localeCompare(dateInTaipei(second.date))).slice(0, 8);
   if (items.length) bulletin.replaceChildren(...items.map(upcomingCard));
   else bulletin.replaceChildren(node('p', eventsFailed || seriesFailed ? '目前無法載入近期活動。' : '目前沒有近期活動。'));
@@ -337,22 +337,20 @@ function renderBlock(block) {
 // 只有網站自己存的封面才放進 LINE 卡片（Notion 直接上傳的圖片網址一小時就失效）
 const shareImage = url => typeof url === 'string' && url.startsWith(location.origin + '/api/voyage/cover?') ? url : '';
 
+// 近期行事曆的分享卡：版面比照團契主題討論（標籤、封面、標題、日期・地點、一顆按鈕）
 function eventShareOptions(event) {
   const activity = event.type === '團契活動' || event.category === 'service';
   const when = event.startsAt || event.date || '';
-  const date = when.length > 10 && Number.isFinite(Date.parse(when)) ? dateFormat.format(new Date(when)) : when;
+  const date = when && Number.isFinite(Date.parse(when)) ? longDate(when) : when;
   const note = (event.note || '').replace(/^【地區：[^】]+】/, '').trim();
-  const excerpts = activity ? [] : (event.blocks || [])
-    .filter(block => block.text && /經文|讀經|討論|提問|[？?]/.test(block.text))
-    .map(block => block.text.trim()).filter(Boolean).slice(0, 3);
   return {
     shareKind: activity ? 'activity' : 'event',
     content: {
-      label: activity ? '團契活動' : '聚會主題',
+      label: '近期行事曆',
       title: event.title,
       image: shareImage(event.cover),
-      meta: [date, event.region].filter(Boolean).join('・'),
-      body: [note, ...excerpts].filter(Boolean).join('\n').slice(0, 1500),
+      meta: [date, event.region === '其他' ? '' : event.region].filter(Boolean).join('・'),
+      body: note.slice(0, 120),
     },
   };
 }

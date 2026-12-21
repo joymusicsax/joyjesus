@@ -16,8 +16,8 @@ export function shareDestination(kind, id, action) {
 
 export function shareCard(kind, id, content = {}) {
   const destinations = {
-    event: ['查看主題', '加入討論', 'comments'],
-    activity: ['查看活動', '前往報名', 'join'],
+    event: ['查看聚會'],
+    activity: ['查看活動'],
     profile: ['查看名片'],
     reflection: ['查看討論', '前往留言', 'comments'],
     series: ['查看主題討論'],

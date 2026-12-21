@@ -179,6 +179,13 @@ import { regions } from './modules/places.js';
     date.dateTime = new Date(post.timestamp).toISOString();
     article.append(element('p', '團契主題・' + (discussionLabels[post.intent] || '回應'), 'eyebrow'), heading,
       element('p', post.author, 'post-date'), date, element('p', post.body, 'post-text'), discussionActions(post, kind === 'reflection'));
+    if (kind !== 'reflection') {
+      article.classList.add('discussion-card');
+      article.addEventListener('click', event => {
+        if (event.target.closest('a, button, input, textarea, select, label, details, audio, form, .post-actions, .reply-panel')) return;
+        if (event.target.closest('.post-text, .post-date, .eyebrow, h3')) location.hash = '#' + kind + '-discussion/' + id;
+      });
+    }
     if (post.mine) article.append(ownPostControls(post, kind === 'reflection' ? 'discussion-reply' : 'reflection',
       result => applyPostChange(post, result, article)));
     return article;
@@ -513,6 +520,15 @@ import { regions } from './modules/places.js';
       const query = new URLSearchParams({ kind, threadId, post: '1' });
       const { post } = await request('/api/voyage/interactions?' + query, { auth: true });
       if (serial !== singleRequest) return;
+      // 團契主題的回應：回到主題討論原本的頁面（有封面圖與教案），不是只顯示這一則
+      if (['series', 'event'].includes(post.discussion?.kind)) {
+        const back = new URL(location.href);
+        back.search = '';
+        back.hash = '#' + post.discussion.kind + '-discussion/' + post.discussion.id;
+        history.replaceState(null, '', back);
+        window.dispatchEvent(new Event('hashchange'));
+        return;
+      }
       const card = kind === 'legacy' ? renderLegacyPrayer(post, { timeline: true }) :
         makePost({ ...post, kind: post.kind || 'reflection', shared: true, threadKind: kind });
       list.replaceChildren(card);

@@ -586,10 +586,12 @@ button.role-main:hover, button.role-main:focus-visible { background: var(--tint)
   .upcoming-strip { flex-wrap: wrap; overflow: visible; }
 }
 
-/* 聚會消息：卡片排成格狀，不必橫向滑動 */
+/* 聚會消息：電腦上也是一列、往旁邊滑；顯示細的捲軸方便滑鼠拖曳 */
 @media (min-width: 900px) {
-  .meet-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(18.5rem, 1fr)); gap: 1rem; overflow: visible; scroll-snap-type: none; }
-  .meet-card { flex: none; min-width: 0; }
+  .meet-row { scrollbar-width: thin; scrollbar-color: #c9c2b4 transparent; padding-bottom: .9rem; }
+  .meet-row::-webkit-scrollbar { display: block; height: 8px; }
+  .meet-row::-webkit-scrollbar-thumb { border-radius: 4px; background: #c9c2b4; }
+  .meet-card { flex-basis: 21rem; }
 }
 
 /* 精選影片：影片在左、清單在右 */
@@ -606,3 +608,4 @@ button.role-main:hover, button.role-main:focus-visible { background: var(--tint)
   #gifts > .quest-banner { grid-column: 1 / -1; }
   #gifts .crew-strip { max-height: 60dvh; }
 }
+.discussion-card .post-text, .discussion-card .post-date, .discussion-card .eyebrow { cursor: pointer; }
