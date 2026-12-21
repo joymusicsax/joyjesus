@@ -154,10 +154,9 @@ export async function request(path, { auth = false, body, fresh = false, blob = 
   return data;
 }
 
+// 回傳 true／false＝在 LINE 的卡片選擇器裡送出了／沒送出；null＝這個環境用不了選擇器（例如 LINE 的一般瀏覽器），由呼叫端改用文字分享
 export async function shareLineMessage(message) {
   const liff = await line();
-  if (!liff.isLoggedIn() || !liff.isApiAvailable?.('shareTargetPicker') || !liff.shareTargetPicker) {
-    throw new Error('目前無法開啟 LINE 卡片分享。可以在 LINE 內開啟航海日誌再試，或複製連結。');
-  }
+  if (!liff.isInClient?.() || !liff.isLoggedIn() || !liff.isApiAvailable?.('shareTargetPicker') || !liff.shareTargetPicker) return null;
   return Boolean(await liff.shareTargetPicker([message], { isMultiple: true }));
 }

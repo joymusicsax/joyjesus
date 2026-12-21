@@ -75,3 +75,9 @@ export function lineFlexMessage(card) {
 export async function sendShareCard(card) {
   return shareLineMessage(lineFlexMessage(card));
 }
+
+// 卡片選擇器用不了時，改開 LINE 的標準分享畫面（傳一段文字加連結）
+export function lineTextShareUrl(card) {
+  const text = [card.label, card.title, card.meta, card.body, card.buttons[0]?.uri].filter(Boolean).join('\n');
+  return 'https://line.me/R/msg/text/?' + encodeURIComponent(text);
+}

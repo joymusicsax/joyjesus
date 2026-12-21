@@ -1,4 +1,4 @@
-import { shareCard, sendShareCard, shareDestination } from './line-share.js';
+import { lineTextShareUrl, shareCard, sendShareCard, shareDestination } from './line-share.js';
 import { request } from './api.js';
 import { node, read, write } from './state.js';
 
@@ -64,17 +64,24 @@ export function openPostShare(kind, id, { published = false, privatePost = false
     if (card.body) preview.append(node('p', card.body, 'post-text'));
     for (const { label } of card.buttons) preview.append(node('span', label, 'line-share-cta'));
     const line = node('button', '分享到 LINE', 'button');
+    const viaTextShare = () => {
+      const link = lineTextShareUrl(card);
+      if (!window.open(link, '_blank')) location.assign(link);
+      feedback.textContent = '已開啟 LINE 的分享畫面，選一個聊天室就能送出。';
+    };
     line.addEventListener('click', async () => {
       line.disabled = true;
       feedback.textContent = '';
       try {
-        if (await sendShareCard(card)) {
-          feedback.textContent = '已分享到 LINE。';
-        }
+        // 卡片選擇器用不了（LINE 的一般瀏覽器、LIFF 沒開啟分享功能…）就改開 LINE 的分享畫面（文字加連結）
+        const sent = await sendShareCard(card).catch(() => null);
+        if (sent === null) viaTextShare();
+        else if (sent) feedback.textContent = '已分享到 LINE。';
       } catch (error) {
-        feedback.textContent = error.message || 'LINE 卡片傳送失敗，請重試或複製連結。';
+        feedback.textContent = error.message || '分享失敗，請重試或複製連結。';
       } finally {
         line.disabled = false;
+        feedback.scrollIntoView({ block: 'nearest' });
       }
     });
     controls.append(line);
