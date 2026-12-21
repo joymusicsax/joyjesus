@@ -8,6 +8,7 @@
   --accent: #ffbe00;
   --accent-soft: #ffde6a;
   --tint: #fff6dd;
+  --page-w: 780px;
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--paper); color: var(--ink); font: 1rem/1.65 system-ui, sans-serif; }
@@ -19,7 +20,7 @@ h1 { font-size: clamp(1.9rem, 5vw, 3.2rem); line-height: 1.2; margin-bottom: 1re
 h2 { font-size: 1.28rem; line-height: 1.35; }
 h3 { font-size: 1.08rem; }
 [hidden] { display: none !important; }
-main { max-width: 780px; margin: auto; padding: 1.25rem 1rem 6rem; }
+main { max-width: var(--page-w); margin: auto; padding: 1.25rem 1rem 6rem; }
 .eyebrow { color: var(--sea); font-size: .84rem; font-weight: 750; letter-spacing: .07em; margin-bottom: .4rem; }
 .card { border: 1px solid var(--line); background: white; border-radius: .95rem; padding: 1.15rem; }
 .card h2 + p, .card h3 + p, .card p + a, .card p + .actions { margin-top: .5rem; }
@@ -256,10 +257,10 @@ audio { display: block; width: 100%; max-width: 26rem; margin-top: .65rem; }
 .task-xp { color: var(--sea); font-weight: 700; white-space: nowrap; }
 
 /* ---------- 頁首與分頁 ---------- */
-.masthead { display: flex; align-items: center; justify-content: space-between; gap: .5rem; background: #fff; border-top: 8px solid var(--accent); padding: .6rem max(1rem, calc((100vw - 780px) / 2)) .3rem; }
+.masthead { display: flex; align-items: center; justify-content: space-between; gap: .5rem; background: #fff; border-top: 8px solid var(--accent); padding: .6rem max(1rem, calc((100% - var(--page-w)) / 2 + 1rem)) .3rem; }
 .brand { color: #a87500; font-size: 1.35rem; font-weight: 750; letter-spacing: .03em; text-decoration: none; }
 .menu-button { position: relative; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--accent-soft); color: var(--ink); }
-.nav { position: sticky; top: 0; z-index: 3; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); background: #fff; border-bottom: 4px solid var(--paper); padding: .35rem max(.25rem, calc((100vw - 780px) / 2)); }
+.nav { position: sticky; top: 0; z-index: 3; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); background: #fff; border-bottom: 4px solid var(--paper); padding: .35rem max(.25rem, calc((100% - var(--page-w)) / 2 + .25rem)); }
 .nav a { display: grid; justify-items: center; gap: .15rem; min-height: 56px; color: var(--ink); font-size: .8rem; text-decoration: none; white-space: nowrap; }
 .tab-icon { display: grid; place-items: center; width: 3.5rem; height: 2rem; border-radius: 999px; }
 .tab-icon svg { width: 1.3rem; height: 1.3rem; }
@@ -554,3 +555,54 @@ button.role-main:hover, button.role-main:focus-visible { background: var(--tint)
 .topic-share { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: var(--accent-soft); color: var(--ink); cursor: pointer; }
 .topic-share[hidden] { display: none; }
 .line-share-cover { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: .6rem; margin-bottom: .6rem; }
+
+/* ---------- 電腦版：用網頁開啟時，畫面隨視窗展開成全版 ---------- */
+@media (min-width: 900px) { :root { --page-w: 1120px; } }
+@media (min-width: 1500px) { :root { --page-w: 1360px; } }
+
+/* 閱讀與填寫為主的頁面：留在置中的舒適欄寬，不拉到全寬 */
+@media (min-width: 900px) {
+  #topic, #post, #shared-profile, #member, #my-boat, #mailbox, #interactions, #prayers,
+  #member-action, #light, #prayer-board, #event-discussion, #series-topic, #devotion,
+  #boat, #survey, #quests, #notes, #journal, #xp-guide, #start-event { max-width: 52rem; margin-inline: auto; }
+  #crew-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (min-width: 1300px) { #crew-list { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+/* 首頁：左邊動態、右邊固定近期活動 */
+@media (min-width: 1000px) {
+  #home { display: grid; grid-template-columns: minmax(0, 1fr) 21rem; grid-template-rows: repeat(6, auto) 1fr; column-gap: 1.5rem; align-items: start; }
+  #home > * { grid-column: 1; }
+  #home > h1 { grid-column: auto; }
+  #compose-open { grid-row: 1; }
+  #feed-status { grid-row: 2; }
+  #resume-compose { grid-row: 3; justify-self: start; }
+  #feed-form { grid-row: 4; }
+  #feed-list { grid-row: 5; }
+  #feed-sentinel { grid-row: 6; }
+  #home > .home-side { grid-column: 2; grid-row: 1 / span 7; position: sticky; top: 6.2rem; align-self: start; }
+  .home-side .next-meeting:first-child { margin-top: 0; }
+  .upcoming-strip { flex-wrap: wrap; overflow: visible; }
+}
+
+/* 聚會消息：卡片排成格狀，不必橫向滑動 */
+@media (min-width: 900px) {
+  .meet-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(18.5rem, 1fr)); gap: 1rem; overflow: visible; scroll-snap-type: none; }
+  .meet-card { flex: none; min-width: 0; }
+}
+
+/* 精選影片：影片在左、清單在右 */
+@media (min-width: 1000px) {
+  #courses { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(18rem, 1fr); gap: 0 1.25rem; align-items: start; }
+  #course-player { grid-column: 1; grid-row: 1; position: sticky; top: 6.2rem; margin-top: 0; }
+  #course-list { grid-column: 2; grid-row: 1; }
+  #courses:has(#course-player[hidden]) #course-list { grid-column: 1 / -1; }
+}
+
+/* 船員甲板：消息與名冊並排 */
+@media (min-width: 1000px) {
+  #gifts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 1.25rem; align-items: start; }
+  #gifts > .quest-banner { grid-column: 1 / -1; }
+  #gifts .crew-strip { max-height: 60dvh; }
+}
