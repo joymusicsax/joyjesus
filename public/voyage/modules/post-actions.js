@@ -104,7 +104,8 @@ export function openPostShare(kind, id, { published = false, privatePost = false
   if (card) dialog.append(preview);
   dialog.append(label, controls, feedback);
   document.body.append(dialog);
-  dialog.showModal();
+  // 有些 App 內建瀏覽器的 showModal 會出錯，就退回用一般方式開
+  try { dialog.showModal(); } catch { dialog.setAttribute('open', ''); }
 }
 
 export function refreshPostActions(kind, id) {

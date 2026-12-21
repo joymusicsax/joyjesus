@@ -231,7 +231,17 @@ function meetCard({ key, date, title, place, image, joined, locked, onJoin, onOp
     share.setAttribute('aria-label', '分享「' + title + '」');
     share.title = '分享到 LINE';
     share.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M5 12H3v9h18v-9h-2"/></svg>';
-    share.addEventListener('click', event => { event.stopPropagation(); onShare(); });
+    share.addEventListener('click', event => {
+      event.stopPropagation();
+      event.preventDefault();
+      try {
+        onShare();
+      } catch (error) {
+        console.error('Voyage share failed:', error);
+        const note = card.querySelector('.meet-feedback');
+        if (note) note.textContent = '無法開啟分享：' + (error?.message || error);
+      }
+    });
     picture.append(share);
   }
   const body = node('div', '', 'meet-body');
