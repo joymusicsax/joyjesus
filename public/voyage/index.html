@@ -478,6 +478,19 @@
     <section id="gifts" aria-labelledby="gifts-title" hidden>
       <h1 id="gifts-title" class="visually-hidden">船員甲板</h1>
       <a class="quest-banner" href="#quests">📣 新手入門｜船員任務卷軸</a>
+      <div class="crew-finders">
+        <button class="button secondary" type="button" id="find-boat">找同船船員</button>
+        <button class="button secondary" type="button" id="find-city">找同城市夥伴</button>
+      </div>
+      <dialog class="crew-dialog finder-dialog" id="crew-finder" aria-labelledby="finder-title">
+        <div class="finder-head">
+          <button class="finder-back" type="button" id="finder-back" aria-label="回上一層" hidden>←</button>
+          <h2 id="finder-title"></h2>
+          <button class="finder-close" type="button" id="finder-close" aria-label="關閉">✕</button>
+        </div>
+        <p id="finder-status" role="status"></p>
+        <div id="finder-body"></div>
+      </dialog>
       <section class="news-box" aria-labelledby="news-title">
         <div class="heading-row"><h2 id="news-title">船員消息</h2><button class="button secondary" type="button" id="news-add" hidden>＋ 發公告</button></div>
         <p id="news-status" role="status"></p>

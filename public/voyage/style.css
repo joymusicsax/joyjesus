@@ -609,3 +609,19 @@ button.role-main:hover, button.role-main:focus-visible { background: var(--tint)
   #gifts .crew-strip { max-height: 60dvh; }
 }
 .discussion-card .post-text, .discussion-card .post-date, .discussion-card .eyebrow { cursor: pointer; }
+
+/* ---------- 找同船船員／同城市夥伴 ---------- */
+.crew-finders { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; margin-bottom: .7rem; }
+.crew-finders .button { width: 100%; min-height: 48px; margin: 0; font-weight: 700; }
+.finder-dialog { padding: 1rem; max-height: min(80dvh, 36rem); }
+.finder-head { display: flex; align-items: center; gap: .5rem; margin-bottom: .6rem; }
+.finder-head h2 { flex: 1; margin: 0; }
+.finder-back, .finder-close { display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 50%; background: var(--tint); color: var(--ink); font: inherit; font-size: 1.1rem; }
+.finder-groups { display: grid; gap: .5rem; }
+.finder-group { display: flex; align-items: center; justify-content: space-between; gap: .6rem; min-height: 52px; padding: .5rem .9rem; border: 1px solid var(--line); border-radius: .9rem; background: #fff; color: var(--ink); font: inherit; font-weight: 700; text-align: left; }
+.finder-group .crew-tag { flex: none; font-size: .9rem; }
+.finder-members { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .6rem; }
+.finder-member { display: grid; justify-items: center; gap: .3rem; padding: .6rem .3rem; border: 0; border-radius: .9rem; background: transparent; color: var(--ink); font: inherit; }
+.finder-member:hover { background: var(--tint); }
+.finder-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .95rem; font-weight: 650; }
+@media (min-width: 1000px) { #gifts > .crew-finders { grid-column: 1 / -1; } }

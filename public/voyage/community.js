@@ -629,6 +629,84 @@ import { regions } from './modules/places.js';
     return card;
   }
 
+  // ---------- 找同船船員／同城市夥伴：兩層的彈出視窗 ----------
+  const finder = document.querySelector('#crew-finder');
+  const finderTitle = document.querySelector('#finder-title');
+  const finderBody = document.querySelector('#finder-body');
+  const finderStatus = document.querySelector('#finder-status');
+  const finderBack = document.querySelector('#finder-back');
+  const finderKinds = {
+    boat: { title: '同船船員', field: 'boat', unit: '艘', empty: '目前沒有可顯示的小船成員。' },
+    city: { title: '同城市夥伴', field: 'city', unit: '個', empty: '目前沒有可顯示的城市。' },
+  };
+  let finderKind;
+
+  function groupedCrew(field) {
+    const groups = new Map();
+    for (const member of crew) {
+      const name = (member[field] || '').trim();
+      if (!name) continue;
+      groups.set(name, [...(groups.get(name) || []), member]);
+    }
+    return [...groups].sort((first, second) => second[1].length - first[1].length || first[0].localeCompare(second[0], 'zh-Hant'));
+  }
+
+  function showFinderGroups() {
+    const kind = finderKinds[finderKind];
+    finderTitle.textContent = kind.title;
+    finderBack.hidden = true;
+    const groups = groupedCrew(kind.field);
+    finderStatus.textContent = groups.length ? '' : kind.empty;
+    finderBody.className = 'finder-groups';
+    finderBody.replaceChildren(...groups.map(([name, members]) => {
+      const button = element('button', '', 'finder-group');
+      button.type = 'button';
+      button.append(element('span', name), element('span', members.length + ' 人', 'crew-tag'));
+      button.addEventListener('click', () => showFinderMembers(name, members));
+      return button;
+    }));
+  }
+
+  function showFinderMembers(name, members) {
+    finderTitle.textContent = name;
+    finderBack.hidden = false;
+    finderStatus.textContent = '';
+    finderBody.className = 'finder-members';
+    finderBody.replaceChildren(...members.map(member => {
+      const shown = member.mine ? { ...member, avatar: linePicture } : member;
+      const button = element('button', '', 'finder-member');
+      button.type = 'button';
+      const avatar = element('span', '', 'avatar');
+      avatar.setAttribute('aria-hidden', 'true');
+      paintAvatar(avatar, shown);
+      button.append(avatar, element('span', shown.nickname || '我的名片', 'finder-name'));
+      button.addEventListener('click', () => openProfile(shown, button));
+      return button;
+    }));
+    finderBody.querySelector('button')?.focus();
+  }
+
+  async function openFinder(kind) {
+    finderKind = kind;
+    finderTitle.textContent = finderKinds[kind].title;
+    finderBack.hidden = true;
+    finderBody.replaceChildren();
+    finderStatus.textContent = '正在載入…';
+    if (!finder.open) finder.showModal();
+    try {
+      await loadDirectory();
+      showFinderGroups();
+    } catch (error) {
+      finderStatus.textContent = error.message;
+    }
+  }
+
+  document.querySelector('#find-boat').addEventListener('click', () => openFinder('boat'));
+  document.querySelector('#find-city').addEventListener('click', () => openFinder('city'));
+  finderBack.addEventListener('click', showFinderGroups);
+  document.querySelector('#finder-close').addEventListener('click', () => finder.close());
+  finder.addEventListener('click', event => { if (event.target === finder) finder.close(); });
+
   const profileStatus = document.querySelector('#member-profile-status');
   const crewStatus = document.querySelector('#crew-load-status');
   const profilePlace = profileForm.elements.place;
