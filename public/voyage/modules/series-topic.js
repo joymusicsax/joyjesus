@@ -1,19 +1,28 @@
-// 團契主題討論頁：教案、靈修雲、分享與發問，以及這一週的討論貼文
-import { request } from './api.js';
+// 團契主題討論頁：教案（讀 Notion）、靈修教練、主題簡報、認領角色、發文，以及這一週的討論貼文
+import { lineAvatar, request } from './api.js';
 import { node } from './state.js';
 import { ownPostControls } from './post-management.js';
 import { discussionActions, discussionLabels } from './replies.js';
+import { coverEditor } from './cover-edit.js';
+import { render } from './guide.js';
 
 const list = document.querySelector('#series-topic-list');
+const title = document.querySelector('#series-topic-title');
 const meta = document.querySelector('#series-topic-meta');
 const status = document.querySelector('#series-topic-status');
 const more = document.querySelector('#series-topic-more');
-const lessonDialog = document.querySelector('#lesson-dialog');
-const composer = document.querySelector('#topic-compose');
+const coverBox = document.querySelector('#topic-cover');
+const lessonBody = document.querySelector('#topic-lesson-body');
+const slides = document.querySelector('#topic-slides');
+const rolesBox = document.querySelector('#topic-roles');
 const form = document.querySelector('#topic-compose-form');
+const prompt = document.querySelector('#topic-compose-prompt');
+const composeBody = document.querySelector('#topic-compose-body');
 const text = document.querySelector('#topic-compose-text');
 const feedback = document.querySelector('#topic-compose-status');
+const me = document.querySelector('#topic-me');
 const dateFormat = new Intl.DateTimeFormat('zh-TW', { dateStyle: 'medium', timeStyle: 'short' });
+const dayFormat = new Intl.DateTimeFormat('zh-TW', { timeZone: 'Asia/Taipei', year: 'numeric', month: 'long', day: 'numeric', weekday: 'short' });
 let thread;
 let week;
 let cursor;
@@ -56,6 +65,81 @@ async function loadPosts(current) {
   status.textContent = list.childElementCount ? '' : '還沒有人分享，來當第一個吧。';
 }
 
+// ---- 認領角色：會前禱告／聚會司會／主題主講 ----
+function paintRoles(data) {
+  if (!data.roles) { rolesBox.hidden = true; return; }
+  rolesBox.hidden = false;
+  rolesBox.replaceChildren(...data.roles.map(role => {
+    const box = node('div', '', 'role-box');
+    const act = async (action, memberId) => {
+      box.classList.add('busy');
+      try {
+        const next = await request('/api/voyage/series-role', { auth: true, body: { thread, role: role.key, action, ...(memberId ? { memberId } : {}) } });
+        week = { ...week, ...next };
+        paintRoles(next);
+      } catch (error) {
+        status.textContent = error.message;
+        box.classList.remove('busy');
+      }
+    };
+    const person = (name, pending) => {
+      const row = node('span', '', 'role-person');
+      const avatar = node('span', name.slice(0, 1), 'avatar');
+      avatar.setAttribute('aria-hidden', 'true');
+      row.append(avatar, node('span', name));
+      return pending ? [row, node('span', '待確認', 'role-pending')] : [row];
+    };
+    const head = node('span', role.label, 'role-label');
+    const holder = role.holders[0];
+    if (holder) {
+      const body = person(holder.name + (role.holders.length > 1 ? ' 等' + role.holders.length + '人' : ''), false);
+      const content = node(role.mine === 'holder' && !data.locked ? 'button' : 'div', '', 'role-main');
+      content.append(head, ...body);
+      if (content.localName === 'button') {
+        content.type = 'button';
+        content.title = '點一下可以退出這個角色';
+        content.addEventListener('click', () => { if (confirm('要退出「' + role.label + '」嗎？')) act('release'); });
+      }
+      box.append(content);
+      if (data.canApprove) {
+        const clear = node('button', '移除', 'role-action');
+        clear.type = 'button';
+        clear.addEventListener('click', () => { if (confirm('要移除 ' + holder.name + ' 的「' + role.label + '」嗎？')) act('clear', holder.id); });
+        box.append(clear);
+      }
+    } else if (role.pending) {
+      const own = role.mine === 'pending';
+      const content = node(own ? 'button' : 'div', '', 'role-main');
+      content.append(head, ...person(role.pending.name, true));
+      if (own) {
+        content.type = 'button';
+        content.title = '點一下取消認領';
+        content.addEventListener('click', () => act('release'));
+      }
+      box.append(content);
+      if (data.canApprove) {
+        const actions = node('span', '', 'role-actions');
+        const ok = node('button', '確認', 'role-action');
+        const no = node('button', '退回', 'role-action');
+        for (const button of [ok, no]) button.type = 'button';
+        ok.addEventListener('click', () => act('approve', role.pending.id));
+        no.addEventListener('click', () => act('reject', role.pending.id));
+        actions.append(ok, no);
+        box.append(actions);
+      }
+    } else {
+      const claim = node(data.locked ? 'div' : 'button', '', 'role-main');
+      claim.append(head, node('span', data.locked ? '本場無人認領' : '點擊認領', 'role-claim'));
+      if (!data.locked) {
+        claim.type = 'button';
+        claim.addEventListener('click', () => act('claim'));
+      }
+      box.append(claim);
+    }
+    return box;
+  }));
+}
+
 async function open() {
   const match = /^#series-discussion\/([a-f0-9]{32}\.[1-5])$/.exec(location.hash);
   if (!match) return;
@@ -63,11 +147,17 @@ async function open() {
   if (thread !== match[1]) {
     text.value = '';
     operation = undefined;
+    composeBody.hidden = true;
   }
   thread = match[1];
   week = undefined;
   cursor = undefined;
+  title.textContent = '團契主題討論';
   meta.textContent = '';
+  coverBox.replaceChildren();
+  lessonBody.replaceChildren();
+  slides.hidden = true;
+  rolesBox.hidden = true;
   list.replaceChildren();
   more.hidden = true;
   status.textContent = '正在載入…';
@@ -75,43 +165,43 @@ async function open() {
     const data = await request('/api/voyage/series?week=' + encodeURIComponent(thread), { auth: true });
     if (current !== serial) return;
     week = data.week;
-    meta.textContent = week.series + '・' + week.date + (week.topic ? '・' + week.topic : '');
+    title.textContent = week.topic || '第 ' + week.n + ' 週';
+    meta.textContent = week.series + '・' + dayFormat.format(new Date(week.date + 'T00:00:00+08:00'));
+    const picture = week.cover || week.visual;
+    if (picture) {
+      const image = document.createElement('img');
+      image.src = picture;
+      image.alt = '';
+      coverBox.append(image);
+    }
+    const reopen = () => { document.dispatchEvent(new Event('voyage-series-updated')); open(); };
+    // 每一週有自己的封面（沒設就用系列的預設圖）；系列預設封面是整個系列共用
+    if (week.canEditCover && week.eventId) coverBox.append(coverEditor({ kind: 'event', id: week.eventId, hasCover: Boolean(week.cover), noun: '本週封面', onDone: reopen }));
+    if (week.canEditCover) coverBox.append(coverEditor({ kind: 'series', id: thread.split('.')[0], hasCover: Boolean(week.visual), noun: '系列預設封面', onDone: reopen }));
+    // 教案直接顯示 Notion 這一週頁面的內容
+    lessonBody.replaceChildren(...(week.lessonBlocks?.length ? render(week.lessonBlocks) : [node('p', '這週的教案還沒放上來。', 'post-date')]));
+    if (week.slides) { slides.href = week.slides; slides.hidden = false; }
+    paintRoles(week);
     await loadPosts(current);
   } catch (error) {
     if (current === serial) status.textContent = error.message;
   }
 }
 
-// 教案是純文字；裡面的 https 網址變成可以點的連結
-function linked(value) {
-  return value.split(/(https:\/\/[^\s，。、）)]+)/).map((part, index) => {
-    if (!(index % 2)) return part;
-    const link = node('a', part);
-    link.href = part;
-    link.target = '_blank';
-    link.rel = 'noopener';
-    return link;
-  });
+// ---- 行內發文 ----
+function showComposer(on) {
+  composeBody.hidden = !on;
+  prompt.hidden = on;
+  if (on) text.focus();
 }
-
-document.querySelector('#topic-lesson').addEventListener('click', () => {
-  if (!week) return;
-  document.querySelector('#lesson-title').textContent = '參考教案｜' + (week.topic || '第 ' + week.n + ' 週');
-  document.querySelector('#lesson-text').replaceChildren(...linked(week.lesson || '這週的教案還沒放上來。'));
-  lessonDialog.showModal();
-});
-document.querySelector('#topic-share').addEventListener('click', () => {
-  if (!week) return;
-  feedback.textContent = '';
-  composer.showModal();
-});
-composer.querySelector('[data-close]').addEventListener('click', () => composer.close());
+prompt.addEventListener('focus', () => showComposer(true));
+document.querySelector('#topic-compose-cancel').addEventListener('click', () => { showComposer(false); feedback.textContent = ''; });
 more.addEventListener('click', () => loadPosts(serial).catch(error => { status.textContent = error.message; more.hidden = false; }));
 
 form.addEventListener('submit', async event => {
   event.preventDefault();
   const value = text.value.trim();
-  if (!value) return;
+  if (!value || !week) return;
   const intent = form.elements.intent.value;
   if (operation?.text !== value || operation.intent !== intent) operation = { text: value, intent, operationId: crypto.randomUUID() };
   const buttons = form.querySelectorAll('[type=submit]');
@@ -121,7 +211,8 @@ form.addEventListener('submit', async event => {
     const data = await request('/api/voyage/replies', { auth: true, body: { kind: 'series', threadId: thread, ...operation } });
     operation = undefined;
     text.value = '';
-    composer.close();
+    feedback.textContent = '';
+    showComposer(false);
     if (current === serial) {
       card(data.reply);
       status.textContent = '';
@@ -135,8 +226,14 @@ form.addEventListener('submit', async event => {
   }
 });
 
-window.addEventListener('hashchange', () => {
-  for (const dialog of [composer, lessonDialog]) if (dialog.open) dialog.close();
-  open();
-});
+lineAvatar().then(url => {
+  if (!url) return;
+  const picture = document.createElement('img');
+  picture.src = url;
+  picture.alt = '';
+  picture.referrerPolicy = 'no-referrer';
+  me.replaceChildren(picture);
+}).catch(() => {});
+
+window.addEventListener('hashchange', open);
 open();

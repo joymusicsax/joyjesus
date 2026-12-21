@@ -5,6 +5,7 @@ import { node, read, write } from './state.js';
 import { login, request } from './api.js';
 import { iconLink } from './icons.js';
 import { resetCover, uploadCover } from './event-cover.js';
+import { coverEditor } from './cover-edit.js';
 
 const form = document.querySelector('#event-form');
 const status = document.querySelector('#event-status');
@@ -241,49 +242,6 @@ function meetCard({ key, date, title, place, image, joined, locked, onJoin, onOp
   return card;
 }
 
-const sheet = document.querySelector('#meet-sheet');
-const sheetTitle = document.querySelector('#meet-sheet-title');
-const sheetBody = document.querySelector('#meet-sheet-body');
-sheet.querySelector('[data-close]').addEventListener('click', () => sheet.close());
-window.addEventListener('hashchange', () => { if (sheet.open) sheet.close(); });
-
-function openSheet(title) {
-  sheetTitle.textContent = title;
-  sheetBody.replaceChildren(node('p', '載入中…'));
-  if (!sheet.open) sheet.showModal();
-  sheet.scrollTop = 0;
-}
-
-async function openEventSheet(event) {
-  openSheet(event.title);
-  const detail = await fetchEvent(event.id, sheetBody, () => openEventSheet(event));
-  if (!detail) return;
-  const { card, comments } = eventDetailCard(detail, { alwaysJoin: true });
-  comments.open = true;
-  sheetBody.replaceChildren(card);
-}
-
-function openSeriesSheet(entry, week) {
-  const thread = entry.id + '.' + week.n;
-  const name = week.topic || '第 ' + week.n + ' 週';
-  openSheet(name);
-  const card = node('article', '', 'card');
-  card.append(node('p', longDate(week.date) + '・' + entry.name, 'eyebrow'));
-  const join = node('button', '', 'button secondary');
-  join.type = 'button';
-  const feedback = node('p', '', 'post-date');
-  feedback.setAttribute('role', 'status');
-  updateJoinButton(join, joinedWeek(entry, week));
-  join.disabled = entry.attendance?.[week.date] === '已確認';
-  join.addEventListener('click', () => setAttendance(entry, week, join, feedback));
-  const topicPage = node('a', '前往主題討論頁（教案・靈修雲）', 'button secondary');
-  topicPage.href = '#series-discussion/' + thread;
-  const comments = replyPanel('series', thread, [], { title: name, date: week.date });
-  comments.open = true;
-  card.append(join, feedback, topicPage, postActions('series', thread, comments, { noShare: true }));
-  sheetBody.replaceChildren(card);
-}
-
 function renderCards() {
   list.replaceChildren(...events.map(event => meetCard({
     key: event.id, date: event.startsAt || event.date, title: event.title, image: event.cover,
@@ -299,7 +257,7 @@ function renderCards() {
       }
       showCalendar(event, button, !activity.joined);
     },
-    onOpen: () => openEventSheet(event),
+    onOpen: () => { location.hash = '#event-discussion/' + event.id + '/comments'; },
   })));
 }
 
@@ -382,10 +340,10 @@ let seriesLoaded = false;
 
 function renderSeries() {
   seriesList.replaceChildren(...seriesWeeks().map(({ entry, week }) => meetCard({
-    key: entry.id + '.' + week.date, date: week.date, title: week.topic || '第 ' + week.n + ' 週', place: entry.name, image: entry.visual,
+    key: entry.id + '.' + week.date, date: week.date, title: week.topic || '第 ' + week.n + ' 週', place: entry.name, image: week.cover || entry.visual,
     joined: joinedWeek(entry, week), locked: entry.attendance?.[week.date] === '已確認',
     onJoin: (button, feedback) => setAttendance(entry, week, button, feedback),
-    onOpen: () => openSeriesSheet(entry, week),
+    onOpen: () => { location.hash = '#series-discussion/' + entry.id + '.' + week.n; },
   })));
 }
 
@@ -439,6 +397,7 @@ function eventDetailCard(event, { alwaysJoin = false } = {}) {
     card.append(link);
   }
   if (event.cover) card.append(renderBlock({ type: 'image', url: event.cover }));
+  if (event.canEditCover) card.append(coverEditor({ kind: 'event', id: event.id, hasCover: Boolean(event.cover), onDone: () => { loadEvents(true); renderDiscussion(); } }));
   card.append(...event.blocks.map(renderBlock));
   const options = eventShareOptions(event);
   const comments = replyPanel('event', event.id, activityFor(event).replies, { title: event.title, date: event.startsAt || event.date });
@@ -473,7 +432,7 @@ async function renderDiscussion() {
   const event = await fetchEvent(id, panel, renderDiscussion);
   if (!event || serial !== discussionRequest) return;
   heading.textContent = event.title;
-  const { card, comments, options } = eventDetailCard(event);
+  const { card, comments, options } = eventDetailCard(event, { alwaysJoin: true });
   panel.replaceChildren(card);
   const action = new URL(location.href).searchParams;
   if (section === 'comments' || (action.get('event') === event.id && action.get('action') === 'comments')) comments.open = true;
@@ -524,6 +483,7 @@ form.addEventListener('submit', async event => {
   }
 });
 
+document.addEventListener('voyage-series-updated', () => loadSeries(true));
 reload.addEventListener('click', () => {
   loadEvents(true);
   loadSeries(true);

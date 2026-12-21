@@ -1,14 +1,15 @@
 import { isEvent } from '../../lib/voyage-community.js';
 // GET /api/event?id=<聚會 id> — 聚會詳情（需要 LINE 登入）：Notion 欄位＋頁面內文
 // 不回傳「密碼」等敏感欄位。
-import { notion, P, handle, json, verifyLine, HttpError } from '../../lib/notion.js';
+import { notion, P, handle, json, verifyLine, findMember, HttpError } from '../../lib/notion.js';
+import { canEditCover } from '../../lib/voyage-cover.js';
 import { eventRegion } from '../../lib/voyage-events.js';
 import { parseTimes } from '../../lib/time.js';
 
 const plain = (rt) => (rt || []).map((t) => t.plain_text).join('');
 
 export const onRequestGet = handle(async ({ env, request }) => {
-  await verifyLine(env, request);
+  const user = await verifyLine(env, request);
   const pid = (new URL(request.url).searchParams.get('id') || '').replace(/-/g, '');
   if (!/^[0-9a-f]{32}$/.test(pid)) throw new HttpError(400, '找不到這場聚會');
   const pg = await notion(env, 'pages/' + pid, null, 'GET');
@@ -51,5 +52,6 @@ export const onRequestGet = handle(async ({ env, request }) => {
     link: pg.properties['網址']?.url || P.text(pg, '網址') || null,
     cover: pg.cover ? (pg.cover.file?.url || pg.cover.external?.url) : null,
     blocks,
+    canEditCover: canEditCover(env, await findMember(env, user.userId), 'event', pg),
   });
 });

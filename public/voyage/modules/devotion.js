@@ -1,4 +1,4 @@
-// 靈修雲：顯示 Notion 指令頁，指令可以一鍵複製
+// 靈修教練：顯示 Notion 指令頁，指令可以一鍵複製
 import { request } from './api.js';
 import { render } from './guide.js';
 

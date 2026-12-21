@@ -18,6 +18,8 @@ export const onRequestGet = handle(async ({ env, request }) => {
           { property: 'Tags', select: { equals: '團契內容' } },
           { property: 'Tags', select: { equals: '團契活動' } },
         ] },
+        // 團契系列的每一週（系列欄有值）顯示在「線上團契主題討論」，不出現在行事曆
+        { property: '系列', relation: { is_empty: true } },
       ],
     },
     sorts: [{ property: 'Created', direction: 'ascending' }],

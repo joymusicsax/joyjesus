@@ -394,14 +394,32 @@
 
     <section id="series-topic" aria-labelledby="series-topic-title" hidden>
       <div class="next-meeting" hidden></div>
-      <div class="topic-sheet">
-        <header class="topic-bar"><a href="#gatherings" class="topic-back" aria-label="返回聚會消息">↩</a><h1 id="series-topic-title">團契主題討論</h1></header>
+      <div class="topic-page">
+        <h1 id="series-topic-title" class="topic-title">團契主題討論</h1>
         <p class="topic-meta" id="series-topic-meta"></p>
-        <div class="topic-actions">
-          <button type="button" id="topic-lesson">參考教案</button>
-          <a href="#devotion" id="topic-cloud">靈修雲</a>
-          <button type="button" id="topic-share">分享與發問</button>
+        <div class="topic-cover" id="topic-cover"></div>
+        <div class="lesson-body" id="topic-lesson-body"></div>
+        <div class="topic-links">
+          <a href="#devotion" id="topic-cloud" class="topic-link">靈修教練</a>
+          <a href="#" id="topic-slides" class="topic-link" target="_blank" rel="noopener" hidden>主題簡報</a>
         </div>
+        <div class="topic-roles" id="topic-roles" hidden></div>
+        <form class="topic-compose" id="topic-compose-form">
+          <div class="topic-compose-row">
+            <span class="avatar" id="topic-me" aria-hidden="true">我</span>
+            <input id="topic-compose-prompt" type="text" placeholder="分享主題亮光、提問" aria-label="分享主題亮光、提問" autocomplete="off">
+          </div>
+          <div class="topic-compose-body" id="topic-compose-body" hidden>
+            <textarea id="topic-compose-text" maxlength="500" rows="5" required placeholder="想分享什麼，或想問什麼？" aria-label="分享內容"></textarea>
+            <div class="topic-intents" role="radiogroup" aria-label="分享類型">
+              <label><input type="radio" name="intent" value="comment" checked><span>📖 分享回應</span></label>
+              <label><input type="radio" name="intent" value="reading-question"><span>❓ 讀經提問</span></label>
+              <label><input type="radio" name="intent" value="discussion"><span>💬 發起討論</span></label>
+            </div>
+            <div class="actions"><button class="button" type="submit">發佈</button><button class="button secondary" type="button" id="topic-compose-cancel">取消</button></div>
+          </div>
+          <p id="topic-compose-status" role="status"></p>
+        </form>
       </div>
       <p id="series-topic-status" role="status"></p>
       <div class="topic-posts" id="series-topic-list" aria-live="polite"></div>
@@ -410,7 +428,7 @@
 
     <section id="devotion" aria-labelledby="devotion-title" hidden>
       <a href="#gatherings" class="icon-link" id="devotion-back" aria-label="返回" title="返回"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#back"></use></svg></a>
-      <h1 id="devotion-title">靈修雲</h1>
+      <h1 id="devotion-title">靈修教練</h1>
       <p>把指令複製起來，貼到你慣用的 AI 聊天工具。</p>
       <div class="actions">
         <a class="button secondary" href="https://chatgpt.com/" target="_blank" rel="noopener">ChatGPT</a>
@@ -506,11 +524,6 @@
       </article>
     </section>
     <p id="status" class="notice" role="status" hidden></p>
-    <dialog id="meet-sheet" class="compose-dialog meet-sheet" aria-labelledby="meet-sheet-title">
-      <div class="compose-bar"><button type="button" class="compose-back" data-close>↩ 返回</button></div>
-      <h2 id="meet-sheet-title"></h2>
-      <div id="meet-sheet-body"></div>
-    </dialog>
     <dialog id="calendar-dialog" class="crew-dialog" aria-labelledby="calendar-title">
       <form method="dialog">
         <h2 id="calendar-title">加到日曆？</h2>
@@ -548,29 +561,7 @@
         </div>
       </form>
     </dialog>
-    <dialog id="lesson-dialog" class="compose-dialog" aria-labelledby="lesson-title">
-      <form method="dialog">
-        <div class="compose-bar"><button class="compose-back" value="close">↩ 返回</button></div>
-        <h2 id="lesson-title">參考教案</h2>
-        <div class="lesson-text" id="lesson-text"></div>
-      </form>
-    </dialog>
-    <dialog id="topic-compose" class="compose-dialog" aria-labelledby="topic-compose-title">
-      <form id="topic-compose-form">
-        <div class="compose-bar"><button type="button" class="compose-back" data-close>↩ 返回</button><button type="submit" class="compose-submit">發佈</button></div>
-        <h2 id="topic-compose-title" class="visually-hidden">分享與發問</h2>
-        <textarea id="topic-compose-text" maxlength="500" required placeholder="想分享什麼，或想問什麼？" aria-label="分享內容"></textarea>
-        <fieldset class="post-options">
-          <legend class="visually-hidden">分享類型</legend>
-          <label><input type="radio" name="intent" value="comment" checked><span class="kind-icon" aria-hidden="true">📖</span><span class="kind-text"><strong>分享回應</strong><small>說說你的看見與心得</small></span></label>
-          <label><input type="radio" name="intent" value="reading-question"><span class="kind-icon" aria-hidden="true">❓</span><span class="kind-text"><strong>讀經提問</strong><small>把不懂的地方提出來一起想</small></span></label>
-          <label><input type="radio" name="intent" value="discussion"><span class="kind-icon" aria-hidden="true">💬</span><span class="kind-text"><strong>發起討論</strong><small>邀請大家一起聊</small></span></label>
-        </fieldset>
-        <button class="button wide" type="submit">發佈</button>
-        <p id="topic-compose-status" role="status"></p>
-      </form>
-    </dialog>
-    <dialog id="news-compose" class="compose-dialog" aria-labelledby="news-compose-title">
+            <dialog id="news-compose" class="compose-dialog" aria-labelledby="news-compose-title">
       <form id="news-compose-form">
         <div class="compose-bar"><button type="button" class="compose-back" data-close>↩ 返回</button><button type="submit" class="compose-submit">發佈</button></div>
         <h2 id="news-compose-title">發公告</h2>

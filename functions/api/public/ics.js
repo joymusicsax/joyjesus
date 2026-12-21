@@ -1,6 +1,6 @@
 import { isEvent } from '../../../lib/voyage-community.js';
 // GET /api/public/ics?id=<聚會 id> — 下載 .ics，加入手機／電腦日曆（台北時間）
-import { notion, P, handle, HttpError, readSeries } from '../../../lib/notion.js';
+import { DB, notion, P, handle, HttpError, readSeriesPage } from '../../../lib/notion.js';
 import { parseTimes } from '../../../lib/time.js';
 
 const esc = (s) => String(s || '').replace(/\\/g, '\\\\').replace(/;/g, '\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
@@ -18,7 +18,7 @@ export const onRequestGet = handle(async ({ env, request }) => {
     if (!/^[0-9a-f]{32}$/.test(pid)) throw new HttpError(400, '找不到這個系列');
     const pg = await notion(env, 'pages/' + pid, null, 'GET');
     if ((pg.parent?.database_id || '').replace(/-/g, '') !== DB.series) throw new HttpError(404, '找不到這個系列');
-    const s = readSeries(pg);
+    const s = await readSeriesPage(env, pg);
     const wk = s.weeks.find((w) => w.date === q.get('date'));
     if (!wk) throw new HttpError(404, '這一天不是這個系列的聚會日');
     date = wk.date; title = `${s.name}${wk.topic ? '｜' + wk.topic : ''}`; timeText = s.time || s.subtitle;
