@@ -625,6 +625,13 @@ import { regions } from './modules/places.js';
     profileForm.elements.placeOther.required = isOther;
   }
 
+  // 搜尋結果點到成員：打開他的名片
+  document.addEventListener('voyage-open-profile', async event => {
+    try { await loadDirectory(); } catch { return; }
+    const member = crew.find(entry => entry.id === event.detail.id);
+    if (member) openProfile(member.mine ? { ...member, avatar: linePicture } : member, document.body);
+  });
+
   document.addEventListener('voyage-line-avatar', event => {
     linePicture = event.detail;
     renderCrew();

@@ -5,7 +5,7 @@ import { node, read, write } from './state.js';
 import { login, request } from './api.js';
 import { iconLink } from './icons.js';
 import { resetCover, uploadCover } from './event-cover.js';
-import { coverEditor } from './cover-edit.js';
+import { coverFrame } from './cover-edit.js';
 
 const form = document.querySelector('#event-form');
 const status = document.querySelector('#event-status');
@@ -396,8 +396,13 @@ function eventDetailCard(event, { alwaysJoin = false } = {}) {
     link.href = safeLink(event.link);
     card.append(link);
   }
-  if (event.cover) card.append(renderBlock({ type: 'image', url: event.cover }));
-  if (event.canEditCover) card.append(coverEditor({ kind: 'event', id: event.id, hasCover: Boolean(event.cover), onDone: () => { loadEvents(true); renderDiscussion(); } }));
+  if (event.cover || event.canEditCover) {
+    card.append(coverFrame({
+      src: event.cover && safeLink(event.cover),
+      options: event.canEditCover ? [{ kind: 'event', id: event.id, hasCover: Boolean(event.cover), noun: '封面' }] : [],
+      onDone: () => { loadEvents(true); renderDiscussion(); },
+    }));
+  }
   card.append(...event.blocks.map(renderBlock));
   const options = eventShareOptions(event);
   const comments = replyPanel('event', event.id, activityFor(event).replies, { title: event.title, date: event.startsAt || event.date });

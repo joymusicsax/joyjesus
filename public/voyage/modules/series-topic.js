@@ -3,7 +3,7 @@ import { lineAvatar, request } from './api.js';
 import { node } from './state.js';
 import { ownPostControls } from './post-management.js';
 import { discussionActions, discussionLabels } from './replies.js';
-import { coverEditor } from './cover-edit.js';
+import { coverFrame } from './cover-edit.js';
 import { render } from './guide.js';
 
 const list = document.querySelector('#series-topic-list');
@@ -168,16 +168,12 @@ async function open() {
     title.textContent = week.topic || '第 ' + week.n + ' 週';
     meta.textContent = week.series + '・' + dayFormat.format(new Date(week.date + 'T00:00:00+08:00'));
     const picture = week.cover || week.visual;
-    if (picture) {
-      const image = document.createElement('img');
-      image.src = picture;
-      image.alt = '';
-      coverBox.append(image);
-    }
     const reopen = () => { document.dispatchEvent(new Event('voyage-series-updated')); open(); };
-    // 每一週有自己的封面（沒設就用系列的預設圖）；系列預設封面是整個系列共用
-    if (week.canEditCover && week.eventId) coverBox.append(coverEditor({ kind: 'event', id: week.eventId, hasCover: Boolean(week.cover), noun: '本週封面', onDone: reopen }));
-    if (week.canEditCover) coverBox.append(coverEditor({ kind: 'series', id: thread.split('.')[0], hasCover: Boolean(week.visual), noun: '系列預設封面', onDone: reopen }));
+    // 每一週有自己的封面（沒設就用系列的預設圖）；系列預設封面是整個系列共用。按鈕都在圖片右上角
+    const options = [];
+    if (week.canEditCover && week.eventId) options.push({ kind: 'event', id: week.eventId, hasCover: Boolean(week.cover), noun: '本週封面' });
+    if (week.canEditCover) options.push({ kind: 'series', id: thread.split('.')[0], hasCover: Boolean(week.visual), noun: '系列預設封面' });
+    if (picture || options.length) coverBox.append(coverFrame({ src: picture, options, onDone: reopen }));
     // 教案直接顯示 Notion 這一週頁面的內容
     lessonBody.replaceChildren(...(week.lessonBlocks?.length ? render(week.lessonBlocks) : [node('p', '這週的教案還沒放上來。', 'post-date')]));
     if (week.slides) { slides.href = week.slides; slides.hidden = false; }

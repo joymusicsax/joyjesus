@@ -29,7 +29,10 @@
   <div id="voyage-app" hidden>
   <header class="masthead">
     <a class="brand" href="#home">揪喜樂航海日誌</a>
-    <a href="#member" id="nav-member" class="menu-button" aria-label="選單" title="選單"><span id="unread-badge" class="unread-badge" hidden></span><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#list"></use></svg></a>
+    <div class="masthead-actions">
+      <button type="button" id="nav-search" class="menu-button" aria-label="搜尋" title="搜尋"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#search"></use></svg></button>
+      <a href="#member" id="nav-member" class="menu-button" aria-label="選單" title="選單"><span id="unread-badge" class="unread-badge" hidden></span><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#list"></use></svg></a>
+    </div>
   </header>
   <template id="nav-avatar-default"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#people"></use></svg></template>
 
@@ -524,6 +527,14 @@
       </article>
     </section>
     <p id="status" class="notice" role="status" hidden></p>
+    <dialog id="search-sheet" class="compose-dialog search-sheet" aria-label="搜尋">
+      <div class="compose-bar search-bar">
+        <button type="button" class="compose-back" data-close aria-label="關閉搜尋">↩</button>
+        <input id="search-input" type="search" placeholder="搜尋成員、城市、聚會時間" aria-label="搜尋成員、城市、聚會時間" autocomplete="off" enterkeyhint="search">
+      </div>
+      <p id="search-status" class="post-date" role="status"></p>
+      <div id="search-results" class="search-results"></div>
+    </dialog>
     <dialog id="calendar-dialog" class="crew-dialog" aria-labelledby="calendar-title">
       <form method="dialog">
         <h2 id="calendar-title">加到日曆？</h2>
