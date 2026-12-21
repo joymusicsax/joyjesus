@@ -21,6 +21,29 @@ function inline(content) {
   });
 }
 
+// 指令區塊：附一顆「複製指令」
+function promptBox(text) {
+  const box = document.createElement('div');
+  box.className = 'prompt-box';
+  const copy = document.createElement('button');
+  copy.type = 'button';
+  copy.className = 'button';
+  copy.textContent = '複製指令';
+  const content = document.createElement('pre');
+  content.textContent = text;
+  copy.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+      copy.textContent = '已複製';
+    } catch {
+      getSelection().selectAllChildren(content);
+      copy.textContent = '請長按選取的文字複製';
+    }
+  });
+  box.append(copy, content);
+  return box;
+}
+
 // Notion 的清單項目要包進 <ul>／<ol>，連續的同類項目放在同一個清單裡。
 export function render(blocks) {
   const nodes = [];
@@ -35,6 +58,10 @@ export function render(blocks) {
       continue;
     }
     list = undefined;
+    if (block.type === 'code') {
+      nodes.push(promptBox(block.text));
+      continue;
+    }
     const element = document.createElement(tags[block.type] || 'p');
     if (block.type !== 'divider') element.append(...inline(block.content));
     nodes.push(element);

@@ -7,4 +7,7 @@ import './member-admin.js';
 import './inbox.js';
 import './guide.js';
 import './profile-prompt.js';
-import './home-video.js';
+import './composer.js';
+import './series-topic.js';
+import './devotion.js';
+import './news.js';

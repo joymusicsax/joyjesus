@@ -114,7 +114,7 @@ loginButton.addEventListener('click', async () => {
   }
 });
 function refreshOnDeck() {
-  if (location.hash !== '#gifts') return;
+  if (location.hash !== '#quests') return;
   render();
   refreshOfficial().catch(() => {});
 }

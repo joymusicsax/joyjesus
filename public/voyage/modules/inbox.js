@@ -16,7 +16,7 @@ function showUnread(unread) {
   showBadge(navBadge, unread.total);
   showBadge(mailBadge, unread.mail);
   showBadge(noticeBadge, unread.notices);
-  memberLink.setAttribute('aria-label', unread.total ? '會員中心，' + unread.total + ' 則未讀' : '會員中心');
+  memberLink.setAttribute('aria-label', unread.total ? '選單，' + unread.total + ' 則未讀' : '選單');
 }
 
 async function refreshUnread() {

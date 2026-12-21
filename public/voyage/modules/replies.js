@@ -16,7 +16,7 @@ export function gatheringTopicLabel(topic) {
 
 export function discussionActions(entry, nested = false, topic = entry.topic || entry.discussion) {
   const kind = nested ? 'discussion-reply' : 'reflection';
-  const threaded = !nested && entry.intent === 'discussion';
+  const threaded = !nested;
   return postActions(kind, entry.id, threaded ? replyPanel(kind, entry.id) : null, {
     heartOnly: !threaded,
     content: { label: '團契討論', title: gatheringTopicLabel(topic), meta: entry.author, body: entry.body },
@@ -41,23 +41,17 @@ export function replyPanel(kind, threadId, localNotes = [], topic, options = {})
   reload.type = 'button';
   reload.hidden = true;
   const form = document.createElement('form');
-  const label = node('label', '寫留言');
+  const label = node('label', '', 'reply-input');
   const text = document.createElement('textarea');
-  text.rows = 2;
+  text.rows = 1;
   text.maxLength = 500;
   text.required = true;
+  text.placeholder = '寫留言…';
+  text.setAttribute('aria-label', '寫留言');
+  text.addEventListener('input', () => { text.style.height = 'auto'; text.style.height = Math.min(text.scrollHeight, 160) + 'px'; });
   label.append(text);
-  const send = node('button', '送出留言', 'button');
+  const send = node('button', '送出', 'button reply-send');
   send.type = 'submit';
-  let intent;
-  if (kind === 'event' || kind === 'series') {
-    const selectLabel = node('label', '留言類型');
-    intent = document.createElement('select');
-    for (const [value, label] of Object.entries(discussionLabels)) intent.add(new Option(label, value));
-    intent.value = 'comment';
-    selectLabel.append(intent);
-    form.append(selectLabel);
-  }
   form.append(label, send);
   panel.append(list, more, reload, form, status);
   let cursor;
@@ -72,28 +66,33 @@ export function replyPanel(kind, threadId, localNotes = [], topic, options = {})
     if (!previous && ids.has(entry.id)) return;
     ids.add(entry.id);
     const row = node('article', '', 'reply');
-    row.append(node('strong', entry.author));
+    const avatar = node('span', entry.author.slice(0, 1), 'avatar reply-avatar');
+    avatar.setAttribute('aria-hidden', 'true');
+    const body = node('div', '', 'reply-main');
+    const bubble = node('div', '', 'reply-bubble');
+    bubble.append(node('strong', entry.author));
     const scoped = ['event', 'series', 'reflection'].includes(kind);
-    if (scoped) row.append(' ', node('span', discussionLabels[entry.intent] || '回應', 'event-region'));
+    if (scoped) bubble.append(' ', node('span', discussionLabels[entry.intent] || '回應', 'event-region'));
     if (entry.kind === 'audio') {
-      row.append(createVoicePlayer({
+      bubble.append(createVoicePlayer({
         label: entry.author + '的錄音回覆',
         load: () => request('/api/voyage/audio?id=' + encodeURIComponent(entry.id), { auth: true, blob: true }),
         register: url => urls.push(url),
       }));
-    } else row.append(node('p', entry.body));
-    if (prayer && entry.audience === 'private') row.append(node('p', '🔒 只有原發文者與回覆者看得到', 'post-date'));
-    if (prayer && entry.mine) {
-      row.append(ownPostControls(entry, 'prayer-reply', () => {
+    } else bubble.append(node('p', entry.body));
+    body.append(bubble);
+    if (prayer && entry.audience === 'private') body.append(node('p', '🔒 只有原發文者與回覆者看得到', 'post-date'));
+    if ((prayer || kind === 'announce') && entry.mine) {
+      body.append(ownPostControls(entry, 'prayer-reply', () => {
         ids.delete(entry.id);
         row.remove();
         refreshPostActions(kind, threadId);
       }, { removeOnly: true }));
     }
-    if (scoped) row.append(discussionActions(entry, kind === 'reflection', topic));
+    if (scoped) body.append(discussionActions(entry, kind === 'reflection', topic));
     if (scoped && entry.mine) {
       const target = kind === 'reflection' ? 'discussion-reply' : 'reflection';
-      row.append(ownPostControls(entry, target, result => {
+      body.append(ownPostControls(entry, target, result => {
         if (result.removed) {
           ids.delete(entry.id);
           row.remove();
@@ -102,6 +101,7 @@ export function replyPanel(kind, threadId, localNotes = [], topic, options = {})
         document.dispatchEvent(new Event('voyage-discussion-updated'));
       }));
     }
+    row.append(avatar, body);
     if (previous) previous.replaceWith(row);
     else list.append(row);
   }
@@ -198,7 +198,7 @@ export function replyPanel(kind, threadId, localNotes = [], topic, options = {})
       text.required = !audioMode;
       label.hidden = audioMode;
       audioBox.hidden = !audioMode;
-      send.textContent = audioMode ? '送出錄音回覆' : '送出留言';
+      send.textContent = audioMode ? '送出錄音' : '送出';
       remove.hidden = !audio || voice?.active;
       if (!send.dataset.busy) send.disabled = audioMode && !audio && !voice?.active;
     };
@@ -270,7 +270,7 @@ export function replyPanel(kind, threadId, localNotes = [], topic, options = {})
     }
     const value = text.value.trim();
     if (!value) return;
-    const category = intent?.value || 'comment';
+    const category = 'comment';
     const audience = prayer ? chosenAudience() : undefined;
     if (operation?.text !== value || operation.intent !== category || operation.audience !== audience) {
       operation = { text: value, intent: category, operationId: crypto.randomUUID(), ...(audience ? { audience } : {}) };
@@ -284,7 +284,7 @@ export function replyPanel(kind, threadId, localNotes = [], topic, options = {})
       if (['event', 'series', 'reflection'].includes(kind)) {
         document.dispatchEvent(new Event('voyage-discussion-updated'));
       }
-      if (text.value.trim() === value) text.value = '';
+      if (text.value.trim() === value) { text.value = ''; text.style.height = 'auto'; }
       if (form.elements.audience) form.elements.audience.value = 'public';
       operation = undefined;
       status.textContent = '留言已發佈。';

@@ -98,55 +98,102 @@ cancelJoin.addEventListener('click', () => {
   dialog.close();
 });
 
-function gatheringDate(value) {
-  const taipeiDay = dateInTaipei(value);
-  const [, month, day] = taipeiDay.split('-');
-  const date = node('time', Number(month) + '/' + Number(day), 'gathering-date');
-  date.dateTime = value;
-  return date;
+const dayFormat = new Intl.DateTimeFormat('zh-TW', { timeZone: 'Asia/Taipei', month: 'numeric', day: 'numeric', weekday: 'narrow' });
+const clockFormat = new Intl.DateTimeFormat('zh-TW', { timeZone: 'Asia/Taipei', hour: '2-digit', minute: '2-digit', hour12: false });
+
+function dateLabel(value) {
+  const day = dayFormat.format(new Date(value));
+  return value.length === 10 ? day : day + ' ' + clockFormat.format(new Date(value));
 }
 
 function dateInTaipei(value) {
   return value.length === 10 ? value : taipeiDayFormat.format(new Date(value));
 }
 
+function seriesWeeks() {
+  return upcomingSeries.flatMap(entry => entry.weeks.map(week => ({ entry, week })))
+    .sort((first, second) => first.week.date.localeCompare(second.week.date));
+}
+
+function upcomingCard({ date, title, href, image }) {
+  const card = document.createElement('a');
+  card.className = 'upcoming-card';
+  card.href = href;
+  const picture = node('span', '', 'upcoming-image');
+  const fallback = () => { picture.textContent = dayFormat.format(new Date(date)).split(/[（(]/)[0]; };
+  if (image) {
+    const img = document.createElement('img');
+    img.src = image;
+    img.alt = '';
+    img.addEventListener('error', fallback);
+    picture.append(img);
+  } else fallback();
+  card.append(picture, node('span', dayFormat.format(new Date(date)), 'upcoming-date'), node('strong', title));
+  return card;
+}
+
+// 首頁「近期活動」：聚會與團契系列合在一起，由近到遠
 function renderBulletin() {
-  const physical = events.filter(event => event.kind === '實體');
-  const series = upcomingSeries[0];
-  const week = series?.weeks[0];
-  const rows = [
-    ['實體', 'discussion', physical.find(event => event.featured) || physical[0], eventsFailed],
-    ['線上', 'discussion', week && {
-      date: week.date, title: week.topic || series.name, href: '#series-discussion/' + series.id + '.' + week.n,
-    }, seriesFailed],
-  ].map(([kind, icon, event, failed]) => {
-    if (!event) return node('p', failed ? '目前無法載入' + kind + '聚會。' : '目前沒有近期' + kind + '聚會。');
-    const row = iconLink('開啟' + kind + '聚會：' + event.title, icon);
-    row.classList.add('card', 'gathering-card', 'bulletin-event');
-    row.href = event.href || '#event-discussion/' + event.id + '/comments';
-    const content = node('div', '', 'bulletin-event-text');
-    content.append(node('span', kind + '聚會', 'eyebrow'), node('strong', event.title));
-    row.prepend(gatheringDate(event.date), content);
-    return row;
-  });
-  bulletin.replaceChildren(...rows);
+  const items = [
+    ...events.map(event => ({ date: event.date, title: event.title, href: '#event-discussion/' + event.id })),
+    ...seriesWeeks().map(({ entry, week }) => ({ date: week.date, title: week.topic || entry.name, href: '#series-discussion/' + entry.id + '.' + week.n, image: entry.visual })),
+  ].sort((first, second) => dateInTaipei(first.date).localeCompare(dateInTaipei(second.date))).slice(0, 8);
+  if (items.length) bulletin.replaceChildren(...items.map(upcomingCard));
+  else bulletin.replaceChildren(node('p', eventsFailed || seriesFailed ? '目前無法載入近期活動。' : '目前沒有近期活動。'));
+  renderNextMeeting();
+}
+
+async function setAttendance(entry, week, on, button, feedback) {
+  button.disabled = true;
+  feedback.textContent = '';
+  try {
+    const result = await request('/api/series/report', { auth: true, body: { thread: entry.id + '.' + week.n, date: week.date, on } });
+    const joined = result.on ?? Boolean(result.already);
+    entry.attendance = { ...entry.attendance, [week.date]: joined ? (entry.attendance?.[week.date] === '已確認' ? '已確認' : '待確認') : undefined };
+    renderNextMeeting();
+    renderSeries();
+  } catch (error) {
+    feedback.textContent = error.message;
+    button.disabled = false;
+  }
+}
+
+function renderNextMeeting() {
+  const next = seriesWeeks()[0];
+  for (const bar of document.querySelectorAll('.next-meeting')) {
+    bar.hidden = !next;
+    if (!next) continue;
+    const { entry, week } = next;
+    const status = entry.attendance?.[week.date];
+    const joined = ['待確認', '已確認'].includes(status);
+    const toggle = node('button', '', 'switch');
+    toggle.type = 'button';
+    toggle.setAttribute('role', 'switch');
+    toggle.setAttribute('aria-checked', String(joined));
+    toggle.setAttribute('aria-label', '參加 ' + dayFormat.format(new Date(week.date)) + ' 的聚會');
+    toggle.disabled = status === '已確認';
+    const feedback = node('span', '', 'next-feedback');
+    feedback.setAttribute('role', 'status');
+    toggle.addEventListener('click', () => setAttendance(entry, week, !joined, toggle, feedback));
+    bar.replaceChildren(node('span', '下場聚會你會參加嗎？', 'next-question'), node('span', dayFormat.format(new Date(week.date)), 'next-date'),
+      node('span', '否', 'next-no'), toggle, node('span', '參加', 'next-yes'), feedback);
+  }
 }
 
 function renderCards() {
   list.replaceChildren();
-  const entries = events;
-  for (const event of entries) {
-    const card = node('article', '', 'card gathering-card');
-    const date = gatheringDate(event.date);
-    const content = node('div', '', 'gathering-content');
-    const title = node('h2', event.title);
-    const header = node('div', '', 'gathering-card-heading');
-    header.append(title, node('span', event.region || '其他', 'event-region'));
-    if (event.category === 'service') header.append(node('span', '服務', 'event-region'));
+  for (const event of events) {
+    const card = node('article', '', 'calendar-card');
+    const top = node('div', '', 'calendar-top');
+    top.append(node('time', dateLabel(event.date), 'calendar-date'),
+      node('span', event.type || '聚會', 'type-tag' + (event.type === '團契活動' ? ' type-activity' : '')));
+    const title = node('h3', '');
+    const open = node('a', event.title);
+    open.href = '#event-discussion/' + event.id;
+    title.append(open);
+    const note = node('p', event.note || '【地區：' + (event.region || '其他') + '】', 'calendar-note');
     const actions = node('div', '', 'gathering-actions');
-    const discuss = iconLink('留言：' + event.title, 'discussion');
-    discuss.classList.add('button', 'secondary');
-    discuss.href = '#event-discussion/' + event.id + '/comments';
+    if (event.category === 'service') actions.append(node('span', '服務', 'event-region'));
     const join = node('button', '', 'button secondary');
     join.type = 'button';
     updateJoinButton(join, activityFor(event).joined);
@@ -155,12 +202,13 @@ function renderCards() {
       if (!activity.joined) {
         if (!storeActivity(event, { ...activity, joined: true }, meetingStatus, '已登記參加。')) return;
         updateJoinButton(join, true);
+        reportAttendance(event, true);
       }
       showCalendar(event, join, !activity.joined);
     });
-    actions.append(discuss, join);
-    content.append(header, actions);
-    card.append(date, content);
+    actions.append(join);
+    card.append(top, title, note, actions,
+      postActions('event', event.id, replyPanel('event', event.id, [], event), eventShareOptions(event)));
     list.append(card);
   }
 }
@@ -245,39 +293,46 @@ let seriesLoaded = false;
 function seriesWeekCard(entry, week) {
   const thread = entry.id + '.' + week.n;
   const name = week.topic || '第 ' + week.n + ' 週';
-  const card = node('article', '', 'card gathering-card');
+  const card = node('article', '', 'series-card');
+  const picture = node('span', '', 'series-image');
+  const fallback = () => { picture.textContent = Number(week.date.slice(5, 7)) + '/' + Number(week.date.slice(8, 10)); };
+  if (entry.visual) {
+    const img = document.createElement('img');
+    img.src = entry.visual;
+    img.alt = '';
+    img.addEventListener('error', fallback);
+    picture.append(img);
+  } else fallback();
   const content = node('div', '', 'gathering-content');
   const actions = node('div', '', 'gathering-actions');
-  const discuss = iconLink('留言：' + name, 'discussion');
-  discuss.classList.add('button', 'secondary');
+  const discuss = node('a', '＋ 參與討論', 'discuss-link');
   discuss.href = '#series-discussion/' + thread;
   const join = node('button', '', 'button secondary');
   join.type = 'button';
   const feedback = node('p', '', 'post-date series-week-feedback');
   feedback.setAttribute('role', 'status');
   const attendance = entry.attendance?.[week.date];
-  let joined = ['待確認', '已確認'].includes(attendance);
+  const joined = ['待確認', '已確認'].includes(attendance);
   updateJoinButton(join, joined);
-  if (attendance === '已確認') join.disabled = true;
-  join.addEventListener('click', async () => {
-    join.disabled = true;
-    try {
-      const result = await request('/api/series/report', {
-        auth: true, body: { thread, date: week.date, on: !joined },
-      });
-      joined = result.on ?? Boolean(result.already);
-      updateJoinButton(join, joined);
-      feedback.textContent = joined ? '已登記參加。' : '已取消參加。';
-    } catch (error) {
-      feedback.textContent = error.message;
-    } finally {
-      join.disabled = false;
-    }
-  });
+  join.disabled = attendance === '已確認';
+  join.addEventListener('click', () => setAttendance(entry, week, !joined, join, feedback));
   actions.append(discuss, join);
-  content.append(node('strong', name), actions, feedback);
-  card.append(gatheringDate(week.date), content);
+  content.append(node('h3', name), node('p', dayFormat.format(new Date(week.date)) + '・' + entry.name, 'post-date'), actions, feedback);
+  card.append(picture, content);
   return card;
+}
+
+function renderSeries() {
+  seriesList.replaceChildren(...upcomingSeries.map(entry => {
+    const group = node('details', '', 'gathering-series-group');
+    group.open = entry.current;
+    const title = node('summary', entry.name);
+    if (entry.current) title.append(' ', node('span', '目前系列', 'event-region'));
+    group.append(title);
+    if (entry.subtitle) group.append(node('p', entry.subtitle));
+    group.append(...entry.weeks.map(week => seriesWeekCard(entry, week)));
+    return group;
+  }));
 }
 
 function loadSeries(fresh = false) {
@@ -287,16 +342,7 @@ function loadSeries(fresh = false) {
     upcomingSeries = series;
     seriesFailed = false;
     renderBulletin();
-    seriesList.replaceChildren(...series.map(entry => {
-      const group = node('details', '', 'gathering-series-group');
-      group.open = entry.current;
-      const title = node('summary', entry.name);
-      if (entry.current) title.append(' ', node('span', '目前系列', 'event-region'));
-      group.append(title);
-      if (entry.subtitle) group.append(node('p', entry.subtitle));
-      group.append(...entry.weeks.map(week => seriesWeekCard(entry, week)));
-      return group;
-    }));
+    renderSeries();
     seriesStatus.textContent = series.length ? '' : '目前沒有近期團契聚會。';
     seriesLoaded = true;
   }).catch(error => {
@@ -309,25 +355,6 @@ function loadSeries(fresh = false) {
 
 async function renderDiscussion() {
   const serial = ++discussionRequest;
-  if (location.hash.startsWith('#series-discussion/')) {
-    const thread = location.hash.slice('#series-discussion/'.length);
-    const heading = document.querySelector('#event-discussion-title');
-    heading.textContent = '團契聚會討論';
-    panel.replaceChildren(node('p', '正在載入團契聚會…'));
-    try {
-      const { week } = await request('/api/voyage/series?week=' + encodeURIComponent(thread), { auth: true });
-      if (serial !== discussionRequest) return;
-      heading.textContent = week.topic || '第 ' + week.n + ' 週';
-      const card = node('article', '', 'card');
-      const comments = replyPanel('series', thread, [], { title: heading.textContent, date: week.date });
-      card.append(node('p', week.series + '・' + week.date, 'eyebrow'), comments);
-      panel.replaceChildren(card);
-      comments.open = true;
-    } catch (error) {
-      if (serial === discussionRequest) panel.replaceChildren(node('p', error.message));
-    }
-    return;
-  }
   if (!location.hash.startsWith('#event-discussion/')) return;
   const [id, section] = location.hash.slice('#event-discussion/'.length).split('/');
   const heading = document.querySelector('#event-discussion-title');

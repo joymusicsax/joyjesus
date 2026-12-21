@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="揪喜樂團契航海日誌。讀經預習、分享反思，和夥伴一起討論團契主題。">
   <script src="./production-entry.js"></script>
+  <meta name="theme-color" content="#ffbe00">
   <title>揪喜樂・航海日誌</title>
   <link rel="stylesheet" href="./style.css">
   <link rel="stylesheet" href="./login.css">
@@ -27,50 +28,42 @@
 
   <div id="voyage-app" hidden>
   <header class="masthead">
-    <div class="brand"><a href="#home" aria-label="揪喜樂首頁" title="揪喜樂首頁" class="icon-link"><svg class="link-icon marine-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#ocean"></use></svg></a><span>揪喜樂 <small>航海日誌</small></span></div>
+    <a class="brand" href="#home">揪喜樂航海日誌</a>
+    <a href="#member" id="nav-member" class="menu-button" aria-label="選單" title="選單"><span id="unread-badge" class="unread-badge" hidden></span><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#list"></use></svg></a>
   </header>
   <template id="nav-avatar-default"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#people"></use></svg></template>
 
   <nav class="nav" aria-label="主要導覽">
-    <a href="#home" class="icon-link" aria-label="首頁" title="首頁"><svg class="link-icon marine-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#ocean"></use></svg><span class="shortcut-label">首頁</span></a>
-    <a href="#gatherings" class="icon-link" aria-label="聚會消息" title="聚會消息"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#calendar"></use></svg><span class="shortcut-label">聚會消息</span></a>
-    <a href="#gifts" class="icon-link" aria-label="船員甲板" title="船員甲板"><svg class="link-icon marine-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#fishing-boat"></use></svg><span class="shortcut-label">船員甲板</span></a>
-    <a href="#member" id="nav-member" class="icon-link" aria-label="會員中心" title="會員中心"><span id="unread-badge" class="unread-badge" hidden></span><span id="nav-avatar" class="avatar" aria-hidden="true"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#people"></use></svg></span><span class="shortcut-label">會員中心</span></a>
+    <a href="#home" title="首頁消息"><span class="tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><circle cx="12" cy="12" r="10"/><path d="m12 6.2 1.7 3.6 3.9.5-2.9 2.7.8 3.9-3.5-1.9-3.5 1.9.8-3.9-2.9-2.7 3.9-.5z"/></svg></span><span class="shortcut-label">首頁消息</span></a>
+    <a href="#courses" title="精選影片"><span class="tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><circle cx="12" cy="12" r="10"/><path d="m12 6.2 1.7 3.6 3.9.5-2.9 2.7.8 3.9-3.5-1.9-3.5 1.9.8-3.9-2.9-2.7 3.9-.5z"/></svg></span><span class="shortcut-label">精選影片</span></a>
+    <a href="#gatherings" title="聚會消息"><span class="tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><circle cx="12" cy="12" r="10"/><path d="m12 6.2 1.7 3.6 3.9.5-2.9 2.7.8 3.9-3.5-1.9-3.5 1.9.8-3.9-2.9-2.7 3.9-.5z"/></svg></span><span class="shortcut-label">聚會消息</span></a>
+    <a href="#gifts" title="船員甲板"><span class="tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><circle cx="12" cy="12" r="10"/><path d="m12 6.2 1.7 3.6 3.9.5-2.9 2.7.8 3.9-3.5-1.9-3.5 1.9.8-3.9-2.9-2.7 3.9-.5z"/></svg></span><span class="shortcut-label">船員甲板</span></a>
   </nav>
 
   <main id="main">
     <section id="home" aria-labelledby="home-title">
-      <h1 id="home-title" class="visually-hidden">首頁</h1>
-      <aside class="card bulletin" aria-labelledby="bulletin-title">
-        <h2 id="bulletin-title">公告欄</h2>
-        <div id="bulletin-events" class="stack" aria-live="polite">
-          <p>正在載入近期聚會…</p>
+      <h1 id="home-title" class="visually-hidden">首頁消息</h1>
+      <button class="compose-trigger" id="compose-open" type="button"><span id="nav-avatar" class="avatar" aria-hidden="true"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#people"></use></svg></span><span class="compose-placeholder">發表近況更新</span></button>
+      <p id="feed-status" role="status"></p>
+      <button class="button secondary" id="resume-compose" type="button" hidden>繼續編輯草稿</button>
+      <div class="next-meeting" hidden></div>
+      <section class="upcoming" aria-labelledby="bulletin-title">
+        <div class="heading-row"><h2 id="bulletin-title">近期活動</h2><a href="#gatherings" class="more-link" aria-label="全部聚會">→</a></div>
+        <div id="bulletin-events" class="upcoming-strip" aria-live="polite"><p>正在載入近期活動…</p></div>
+      </section>
+
+      <form class="composer" id="feed-form" aria-label="建立貼文">
+        <div class="compose-bar">
+          <button type="button" id="compose-back" class="compose-back">↩ 建立貼文</button>
+          <button type="submit" id="compose-publish-top" class="compose-submit" disabled>發佈</button>
         </div>
-      </aside>
-
-      <article class="card home-video" id="home-video" aria-labelledby="home-video-title" hidden>
-        <p class="eyebrow" id="home-video-badge"></p>
-        <h2 id="home-video-title">團契影片</h2>
-        <div class="video-frame" id="home-video-frame"></div>
-        <a class="button secondary" id="home-video-link" target="_blank" rel="noopener">在 YouTube 開啟</a>
-      </article>
-
-      <aside class="card bulletin xp-notice" aria-labelledby="xp-notice-title">
-        <h2 id="xp-notice-title">🪧 xp養成說明書</h2>
-        <p id="xp-notice-text">xp 指的是團契經驗值，如果你希望跟著我們一起陪伴新來的朋友，歡迎大家常常上來累積經驗值，讓新朋友能找到你唷。</p>
-        <a class="button secondary" href="#xp-guide">閱讀完整說明書</a>
-      </aside>
-
-      <form class="card composer" id="feed-form">
-        <div class="compose-heading">
-          <h2>發文</h2>
-          <button class="compose-close" id="close-compose" type="button" aria-label="關閉發文" hidden>×</button>
-        </div>
+        <button class="compose-close" id="close-compose" type="button" aria-label="關閉發文" hidden>×</button>
         <fieldset class="post-options">
           <legend class="visually-hidden">發文類型</legend>
-          <label><input type="radio" name="post-kind" value="light" aria-label="亮光分享"><span aria-hidden="true">📝</span><span class="kind-label">亮光分享</span></label>
-          <label><input type="radio" name="post-kind" value="audio" aria-label="禱告錄音"><span aria-hidden="true">✝️</span><span class="kind-label">禱告錄音</span></label>
-          <label><input type="radio" name="post-kind" value="prayer" aria-label="請求代禱"><span aria-hidden="true">🙏</span><span class="kind-label">請求代禱</span></label>
+          <label><input type="radio" name="post-kind" value="light" aria-label="心情留言"><span class="kind-icon" aria-hidden="true">📝</span><span class="kind-text"><strong>心情留言</strong><small>分享你的心情、靈修心得、今天的亮光</small></span></label>
+          <label><input type="radio" name="post-kind" value="prayer" aria-label="代禱事項"><span class="kind-icon" aria-hidden="true">🙏</span><span class="kind-text"><strong>代禱事項</strong><small>不用害羞跟我們分享你的需要</small></span></label>
+          <label><input type="radio" name="post-kind" value="audio" aria-label="禱告錄音"><span class="kind-icon" aria-hidden="true">✝️</span><span class="kind-text"><strong>禱告錄音</strong><small>透過語音把禱告的祝福傳遞出去</small></span></label>
+          <a class="kind-link" href="#start-event"><span class="kind-icon" aria-hidden="true">🤝</span><span class="kind-text"><strong>我要找咖</strong><small>來揪一個簡單的聚會彼此認識吧</small></span></a>
         </fieldset>
         <div id="compose-body" hidden>
         <div id="text-fields">
@@ -94,23 +87,21 @@
           <button class="button" id="feed-publish" type="submit" disabled>發佈</button>
         </div>
         </div>
-        <button class="button secondary" id="resume-compose" type="button" hidden>繼續編輯草稿</button>
         <div id="feed-recovery" class="actions" hidden>
           <button class="button" type="submit">重新發佈</button>
           <button class="button secondary" id="save-failed-compose" type="button">儲存草稿</button>
         </div>
         <progress id="feed-progress" aria-label="貼文儲存中" hidden></progress>
-        <p id="feed-status" role="status"></p>
       </form>
 
-      <h2 class="section-title">最新動態</h2>
+      <h2 class="visually-hidden">最新動態</h2>
       <p id="timeline-load-status" role="status"></p>
       <div class="stack" id="feed-list" aria-live="polite"></div>
       <div id="feed-sentinel" hidden><button class="button secondary" type="button" id="feed-more">載入更多</button></div>
     </section>
 
     <section id="xp-guide" aria-labelledby="xp-guide-title" hidden>
-      <a href="#home" class="icon-link" aria-label="返回首頁" title="返回首頁"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#back"></use></svg></a>
+      <a href="#quests" class="icon-link" aria-label="返回任務卷軸" title="返回任務卷軸"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#back"></use></svg></a>
       <h1 id="xp-guide-title">🪧 xp養成說明書</h1>
       <article class="card xp-guide" id="xp-guide-body">
         <p>xp 指的是團契經驗值，如果你希望跟著我們一起陪伴新來的朋友，歡迎大家常常上來累積經驗值，讓新朋友能找到你唷。</p>
@@ -336,8 +327,7 @@
     </section>
 
     <section id="courses" aria-labelledby="courses-title" hidden>
-      <a href="#light" class="icon-link" aria-label="返回上帝亮光" title="返回上帝亮光"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#back"></use></svg></a>
-      <h1 id="courses-title">團契回顧</h1>
+      <h1 id="courses-title" class="visually-hidden">精選影片</h1>
       <article class="card course-player" id="course-player" aria-labelledby="course-player-title" hidden>
         <p class="eyebrow" id="course-player-badge"></p>
         <h2 id="course-player-title">團契影片</h2>
@@ -362,23 +352,56 @@
     </section>
 
     <section id="gatherings" aria-labelledby="gatherings-title" hidden>
-      <h1 id="gatherings-title">聚會消息</h1>
-      <div class="gathering-toolbar"><h2>近期活動</h2><div class="actions"><a href="#start-service" class="icon-link" aria-label="發起服務" title="發起服務"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#heart"></use></svg></a><a href="#start-event" class="icon-link" aria-label="發起活動" title="發起活動"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#calendar-add"></use></svg></a></div></div>
-      <button class="button secondary" id="reload-events" type="button" hidden>重新載入</button>
-      <p id="meeting-status" role="status"></p>
-      <div id="event-list" class="gathering-list" tabindex="0" role="region" aria-label="聚會卡片，可向下捲動"></div>
-      <section class="card" id="gathering-series" aria-labelledby="gathering-series-title">
-        <h2 id="gathering-series-title">團契聚會</h2>
+      <h1 id="gatherings-title" class="visually-hidden">聚會消息</h1>
+      <div class="next-meeting" hidden></div>
+      <section class="series-block" id="gathering-series" aria-labelledby="gathering-series-title">
+        <h2 id="gathering-series-title">線上團契主題討論</h2>
         <p id="gathering-series-status" role="status"></p>
         <div id="gathering-series-list" class="stack"></div>
       </section>
+      <h2 class="calendar-heading">近期行事曆</h2>
+      <button class="button secondary" id="reload-events" type="button" hidden>重新載入</button>
+      <p id="meeting-status" role="status"></p>
+      <div id="event-list" class="calendar-list"></div>
+      <a class="button wide" href="#start-event">發起聚會</a>
     </section>
 
     <section id="event-discussion" aria-labelledby="event-discussion-title" hidden>
+      <div class="next-meeting" hidden></div>
       <a href="#gatherings" class="icon-link" aria-label="返回聚會消息" title="返回聚會消息"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#back"></use></svg></a>
       <h1 id="event-discussion-title">活動討論</h1>
       <div id="event-discussion-panel"></div>
     </section>
+
+    <section id="series-topic" aria-labelledby="series-topic-title" hidden>
+      <div class="next-meeting" hidden></div>
+      <div class="topic-sheet">
+        <header class="topic-bar"><a href="#gatherings" class="topic-back" aria-label="返回聚會消息">↩</a><h1 id="series-topic-title">團契主題討論</h1></header>
+        <p class="topic-meta" id="series-topic-meta"></p>
+        <div class="topic-actions">
+          <button type="button" id="topic-lesson">參考教案</button>
+          <a href="#devotion" id="topic-cloud">靈修雲</a>
+          <button type="button" id="topic-share">分享與發問</button>
+        </div>
+      </div>
+      <p id="series-topic-status" role="status"></p>
+      <div class="topic-posts" id="series-topic-list" aria-live="polite"></div>
+      <button class="button secondary wide" id="series-topic-more" type="button" hidden>載入更多</button>
+    </section>
+
+    <section id="devotion" aria-labelledby="devotion-title" hidden>
+      <a href="#gatherings" class="icon-link" id="devotion-back" aria-label="返回" title="返回"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#back"></use></svg></a>
+      <h1 id="devotion-title">靈修雲</h1>
+      <p>把指令複製起來，貼到你慣用的 AI 聊天工具。</p>
+      <div class="actions">
+        <a class="button secondary" href="https://chatgpt.com/" target="_blank" rel="noopener">ChatGPT</a>
+        <a class="button secondary" href="https://gemini.google.com/app" target="_blank" rel="noopener">Gemini</a>
+        <a class="button secondary" href="https://claude.ai/new" target="_blank" rel="noopener">Claude</a>
+      </div>
+      <p id="devotion-status" role="status"></p>
+      <article class="card xp-guide" id="devotion-body" hidden></article>
+    </section>
+
 
     <section id="boat" aria-labelledby="boat-title" hidden>
       <a href="#my-boat" class="icon-link" aria-label="返回我的小船" title="返回我的小船"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#back"></use></svg></a>
@@ -411,11 +434,27 @@
     </section>
 
     <section id="gifts" aria-labelledby="gifts-title" hidden>
-      <h1 id="gifts-title">船員甲板</h1>
+      <h1 id="gifts-title" class="visually-hidden">船員甲板</h1>
+      <a class="quest-banner" href="#quests">📣 新手入門｜船員任務卷軸</a>
+      <section class="news-box" aria-labelledby="news-title">
+        <div class="heading-row"><h2 id="news-title">船員消息</h2><button class="button secondary" type="button" id="news-add" hidden>＋ 發公告</button></div>
+        <p id="news-status" role="status"></p>
+        <div class="news-list" id="news-list"></div>
+      </section>
       <section class="card" aria-labelledby="crew-title">
-        <div class="heading-row"><h2 id="crew-title">船員名冊</h2><a href="#crew" class="icon-link" aria-label="顯示全部" title="顯示全部"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#list"></use></svg></a></div>
+        <div class="heading-row"><h2 id="crew-title">船員名冊</h2><a href="#crew" class="more-link" aria-label="顯示全部" title="顯示全部">→</a></div>
         <div class="crew-strip" id="crew-strip" tabindex="0" role="region" aria-label="船員名片，可向下捲動"></div>
       </section>
+    </section>
+
+    <section id="quests" aria-labelledby="quests-title" hidden>
+      <a href="#gifts" class="icon-link" aria-label="返回船員甲板" title="返回船員甲板"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#back"></use></svg></a>
+      <h1 id="quests-title">船員任務卷軸</h1>
+      <aside class="card xp-notice" aria-labelledby="xp-notice-title">
+        <h2 id="xp-notice-title">🪧 xp養成說明書</h2>
+        <p id="xp-notice-text">xp 指的是團契經驗值，如果你希望跟著我們一起陪伴新來的朋友，歡迎大家常常上來累積經驗值，讓新朋友能找到你唷。</p>
+        <a class="button secondary" href="#xp-guide">閱讀完整說明書</a>
+      </aside>
       <section class="card tasks" aria-labelledby="tasks-title">
         <h2 id="tasks-title">任務列表</h2>
         <p id="task-progress" role="status"></p>
@@ -478,6 +517,38 @@
           <button class="button secondary" value="discard">捨棄</button>
           <button class="button secondary" value="continue" autofocus>繼續編輯</button>
         </div>
+      </form>
+    </dialog>
+    <dialog id="lesson-dialog" class="compose-dialog" aria-labelledby="lesson-title">
+      <form method="dialog">
+        <div class="compose-bar"><button class="compose-back" value="close">↩ 返回</button></div>
+        <h2 id="lesson-title">參考教案</h2>
+        <div class="lesson-text" id="lesson-text"></div>
+      </form>
+    </dialog>
+    <dialog id="topic-compose" class="compose-dialog" aria-labelledby="topic-compose-title">
+      <form id="topic-compose-form">
+        <div class="compose-bar"><button type="button" class="compose-back" data-close>↩ 返回</button><button type="submit" class="compose-submit">發佈</button></div>
+        <h2 id="topic-compose-title" class="visually-hidden">分享與發問</h2>
+        <textarea id="topic-compose-text" maxlength="500" required placeholder="想分享什麼，或想問什麼？" aria-label="分享內容"></textarea>
+        <fieldset class="post-options">
+          <legend class="visually-hidden">分享類型</legend>
+          <label><input type="radio" name="intent" value="comment" checked><span class="kind-icon" aria-hidden="true">📖</span><span class="kind-text"><strong>分享回應</strong><small>說說你的看見與心得</small></span></label>
+          <label><input type="radio" name="intent" value="reading-question"><span class="kind-icon" aria-hidden="true">❓</span><span class="kind-text"><strong>讀經提問</strong><small>把不懂的地方提出來一起想</small></span></label>
+          <label><input type="radio" name="intent" value="discussion"><span class="kind-icon" aria-hidden="true">💬</span><span class="kind-text"><strong>發起討論</strong><small>邀請大家一起聊</small></span></label>
+        </fieldset>
+        <button class="button wide" type="submit">發佈</button>
+        <p id="topic-compose-status" role="status"></p>
+      </form>
+    </dialog>
+    <dialog id="news-compose" class="compose-dialog" aria-labelledby="news-compose-title">
+      <form id="news-compose-form">
+        <div class="compose-bar"><button type="button" class="compose-back" data-close>↩ 返回</button><button type="submit" class="compose-submit">發佈</button></div>
+        <h2 id="news-compose-title">發公告</h2>
+        <label for="news-scope">誰看得到</label><select id="news-scope"></select>
+        <textarea id="news-text" maxlength="1000" required placeholder="想公告什麼？" aria-label="公告內容"></textarea>
+        <button class="button wide" type="submit">發佈</button>
+        <p id="news-compose-status" role="status"></p>
       </form>
     </dialog>
     <noscript><p>請啟用 JavaScript 以使用導覽和資料讀取。</p></noscript>

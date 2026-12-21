@@ -48,7 +48,7 @@ import { regions } from './modules/places.js';
   const profileForm = document.querySelector('#profile-form');
   const dateFormat = new Intl.DateTimeFormat('zh-TW', { dateStyle: 'medium', timeStyle: 'short' });
   const pageSize = 10;
-  const kinds = { light: '📝 亮光分享', audio: '✝️ 禱告錄音', prayer: '🙏 請求代禱', reflection: '團契主題分享' };
+  const kinds = { light: '📝 心情留言', audio: '✝️ 禱告錄音', prayer: '🙏 請求代禱', reflection: '📖 團契討論' };
   let crew = [];
   let posts = [];
   let sharedPosts = [];
@@ -136,7 +136,14 @@ import { regions } from './modules/places.js';
     const time = element('time', dateFormat.format(post.timestamp), 'post-date');
     time.dateTime = new Date(post.timestamp).toISOString();
     const audienceLabel = { private: '・僅限自己', friends: '・限好友' }[post.audience] ?? '';
-    article.append(element('p', kinds[post.kind] + audienceLabel, 'eyebrow'), element('h3', post.author), time);
+    const head = element('div', '', 'post-head');
+    const avatar = element('span', '', 'avatar');
+    avatar.setAttribute('aria-hidden', 'true');
+    paintAvatar(avatar, { nickname: post.author, avatar: post.mine ? linePicture : undefined });
+    const who = element('div', '', 'post-who');
+    who.append(element('h3', post.author), time);
+    head.append(avatar, who, element('span', kinds[post.kind] + audienceLabel, 'post-tag post-tag-' + post.kind));
+    article.append(head);
     if (post.body) article.append(element('p', post.body, 'post-text'));
     if (!post.shared && post.kind === 'audio') article.append(element('p', '此裝置的錄音', 'post-date'));
     if (post.shared && post.kind === 'audio') sharedAudio(post, article);
@@ -294,8 +301,8 @@ import { regions } from './modules/places.js';
     document.querySelector('#text-fields').hidden = !selected || audioMode;
     document.querySelector('#audio-fields').hidden = !audioMode;
     feedText.required = Boolean(selected) && !audioMode;
-    feedTextLabel.textContent = selected === 'prayer' ? '請求代禱' : '亮光分享';
-    feedText.placeholder = selected === 'prayer' ? '你希望大家為什麼禱告？' : '今天有什麼亮光想分享？';
+    feedTextLabel.textContent = selected === 'prayer' ? '代禱事項' : '心情留言';
+    feedText.placeholder = selected === 'prayer' ? '你希望大家為什麼禱告？' : '想說些什麼呢？';
     feedText.style.height = 'auto';
     feedText.style.height = feedText.scrollHeight + 'px';
     feedText.setAttribute('aria-invalid', String(tooLong));
@@ -307,6 +314,7 @@ import { regions } from './modules/places.js';
     voice.render();
     publishButton.disabled = publishing || !selected ||
       (audioMode ? (!currentAudio && !voice.active) : (!feedText.value.trim() || tooLong));
+    document.querySelector('#compose-publish-top').disabled = publishButton.disabled;
   }
 
   function updateSuggestions() {
@@ -359,6 +367,7 @@ import { regions } from './modules/places.js';
     recovery.hidden = true;
     resume.hidden = !savedDraft;
     updateComposer();
+    document.body.classList.remove('composing');
   }
 
   async function saveComposeDraft({ keepEditor = false } = {}) {
@@ -579,12 +588,12 @@ import { regions } from './modules/places.js';
     paintAvatar(avatar, member);
     const left = element('span', '', 'crew-left');
     left.append(avatar);
-    left.append(element('span', member.gifts ? xpText(member) : '— xp', 'crew-meta crew-xp'));
 
     const info = element('span', '', 'crew-info');
     const heading = element('span', '', 'crew-heading');
     heading.append(element('strong', member.nickname || '我的名片'));
     for (const tag of [member.city, member.boat].filter(Boolean)) heading.append(element('span', tag, 'crew-tag'));
+    heading.append(element('span', member.gifts ? xpText(member) : '— xp', 'crew-meta crew-xp'));
     info.append(heading);
     if (member.interests) info.append(element('span', '興趣：' + member.interests, 'crew-description'));
     if (member.lately) info.append(element('span', '最近：' + member.lately, 'crew-description'));
