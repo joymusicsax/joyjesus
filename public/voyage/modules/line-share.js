@@ -8,6 +8,7 @@ export function shareDestination(kind, id, action) {
   if (env) url.searchParams.set('env', env);
   if (kind === 'event' || kind === 'activity') url.searchParams.set('event', id);
   else if (kind === 'profile') url.searchParams.set('profile', id);
+  else if (kind === 'series') url.searchParams.set('series', id);
   else url.searchParams.set('post', kind + '.' + id);
   if (action) url.searchParams.set('action', action);
   return url.href;
@@ -19,6 +20,7 @@ export function shareCard(kind, id, content = {}) {
     activity: ['查看活動', '前往報名', 'join'],
     profile: ['查看名片'],
     reflection: ['查看討論', '前往留言', 'comments'],
+    series: ['查看主題討論'],
   };
   const [primary, secondary, target] = destinations[kind] || ['查看貼文', '前往留言', 'comments'];
   return {
@@ -26,7 +28,8 @@ export function shareCard(kind, id, content = {}) {
     title: content.title || '',
     body: content.body || '',
     meta: content.meta || '',
-    image: kind === 'profile' && /^https:\/\/[^\s]+$/.test(content.image || '') ? content.image : '',
+    image: /^https:\/\/[^\s]+$/.test(content.image || '') ? content.image : '',
+    wide: kind !== 'profile',
     buttons: [
       { label: primary, uri: shareDestination(kind, id) },
       ...(secondary ? [{ label: secondary, uri: shareDestination(kind, id, target) }] : []),
@@ -49,7 +52,9 @@ export function lineFlexMessage(card) {
         type: 'box', layout: 'vertical', spacing: 'md',
         contents: [
           text(card.label, { color: '#15595B', size: 'sm' }),
-          ...(card.image ? [{ type: 'image', url: card.image, size: 'sm', aspectRatio: '1:1', aspectMode: 'cover', align: 'start' }] : []),
+          ...(card.image ? [card.wide
+            ? { type: 'image', url: card.image, size: 'full', aspectRatio: '16:9', aspectMode: 'cover' }
+            : { type: 'image', url: card.image, size: 'sm', aspectRatio: '1:1', aspectMode: 'cover', align: 'start' }] : []),
           ...(card.title ? [text(card.title, { weight: 'bold', size: 'lg' })] : []),
           ...(card.meta ? [text(card.meta, { color: '#426062', size: 'sm' })] : []),
           ...(card.body ? [text(card.body, { size: 'sm' })] : []),

@@ -54,7 +54,7 @@ export function openPostShare(kind, id, { published = false, privatePost = false
   if (card) {
     preview.append(node('p', '揪喜樂・航海日誌', 'line-share-brand'), node('p', card.label, 'eyebrow'));
     if (card.image) {
-      const avatar = node('img', '', 'line-share-avatar');
+      const avatar = node('img', '', card.wide ? 'line-share-cover' : 'line-share-avatar');
       avatar.src = card.image;
       avatar.alt = '';
       preview.append(avatar);

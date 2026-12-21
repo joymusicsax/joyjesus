@@ -1,4 +1,4 @@
-import { postActions } from './post-actions.js';
+import { openPostShare, postActions } from './post-actions.js';
 import { replyPanel } from './replies.js';
 import { node, read, write } from './state.js';
 
@@ -210,13 +210,13 @@ async function loadCounts() {
   } catch { /* 人數只是參考，讀不到就不顯示 */ }
 }
 
-function meetCard({ key, date, title, place, image, joined, locked, onJoin, onOpen }) {
+function meetCard({ key, date, title, place, image, joined, locked, onJoin, onOpen, onShare }) {
   const card = node('article', '', 'meet-card');
   card.tabIndex = 0;
   card.setAttribute('role', 'button');
   card.setAttribute('aria-label', '查看 ' + title + ' 的內容與討論');
   const picture = node('span', '', 'meet-cover');
-  const fallback = () => { picture.replaceChildren(node('span', dayFormat.format(new Date(dateInTaipei(date) + 'T00:00:00+08:00')).split(/[（(]/)[0])); };
+  const fallback = () => { picture.querySelector('img')?.remove(); picture.prepend(node('span', dayFormat.format(new Date(dateInTaipei(date) + 'T00:00:00+08:00')).split(/[（(]/)[0])); };
   if (image) {
     const img = document.createElement('img');
     img.src = image;
@@ -225,6 +225,15 @@ function meetCard({ key, date, title, place, image, joined, locked, onJoin, onOp
     img.addEventListener('error', fallback);
     picture.append(img);
   } else fallback();
+  if (onShare) {
+    const share = node('button', '', 'meet-share');
+    share.type = 'button';
+    share.setAttribute('aria-label', '分享「' + title + '」');
+    share.title = '分享到 LINE';
+    share.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M5 12H3v9h18v-9h-2"/></svg>';
+    share.addEventListener('click', event => { event.stopPropagation(); onShare(); });
+    picture.append(share);
+  }
   const body = node('div', '', 'meet-body');
   const count = node('span', countText(key), 'meet-count');
   count.dataset.count = key;
@@ -258,6 +267,7 @@ function renderCards() {
       showCalendar(event, button, !activity.joined);
     },
     onOpen: () => { location.hash = '#event-discussion/' + event.id + '/comments'; },
+    onShare: () => { const { shareKind, content } = eventShareOptions(event); openPostShare(shareKind, event.id, { content }); },
   })));
 }
 
@@ -314,6 +324,9 @@ function renderBlock(block) {
   return item;
 }
 
+// 只有網站自己存的封面才放進 LINE 卡片（Notion 直接上傳的圖片網址一小時就失效）
+const shareImage = url => typeof url === 'string' && url.startsWith(location.origin + '/api/voyage/cover?') ? url : '';
+
 function eventShareOptions(event) {
   const activity = event.type === '團契活動' || event.category === 'service';
   const when = event.startsAt || event.date || '';
@@ -327,6 +340,7 @@ function eventShareOptions(event) {
     content: {
       label: activity ? '團契活動' : '聚會主題',
       title: event.title,
+      image: shareImage(event.cover),
       meta: [date, event.region].filter(Boolean).join('・'),
       body: [note, ...excerpts].filter(Boolean).join('\n').slice(0, 1500),
     },
@@ -344,6 +358,10 @@ function renderSeries() {
     joined: joinedWeek(entry, week), locked: entry.attendance?.[week.date] === '已確認',
     onJoin: (button, feedback) => setAttendance(entry, week, button, feedback),
     onOpen: () => { location.hash = '#series-discussion/' + entry.id + '.' + week.n; },
+    onShare: () => openPostShare('series', entry.id + '.' + week.n, { content: {
+      label: '線上團契主題討論', title: week.topic || '第 ' + week.n + ' 週',
+      meta: longDate(week.date) + '・' + entry.name, body: entry.subtitle || '', image: shareImage(week.cover || entry.visual),
+    } }),
   })));
 }
 

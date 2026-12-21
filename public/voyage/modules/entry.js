@@ -18,9 +18,11 @@ async function openVoyage() {
   if (registered && !share.hash) {
     const profile = share.searchParams.get('profile') || '';
     const event = share.searchParams.get('event') || '';
+    const series = share.searchParams.get('series') || '';
     if (/^(feed|legacy|reflection)\.[a-f0-9]{32}$/.test(share.searchParams.get('post') || '')) share.hash = '#post';
     else if (/^[a-f0-9]{32}$/.test(profile)) share.hash = '#shared-profile';
     else if (/^[a-f0-9]{32}$/.test(event)) share.hash = '#event-discussion/' + event;
+    else if (/^[a-f0-9]{32}\.[1-5]$/.test(series)) share.hash = '#series-discussion/' + series;
     if (share.hash) history.replaceState(history.state, '', share);
   }
   await import('../app.js');

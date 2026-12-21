@@ -5,6 +5,7 @@ import { ownPostControls } from './post-management.js';
 import { discussionActions, discussionLabels } from './replies.js';
 import { coverFrame } from './cover-edit.js';
 import { render } from './guide.js';
+import { openPostShare } from './post-actions.js';
 
 const list = document.querySelector('#series-topic-list');
 const title = document.querySelector('#series-topic-title');
@@ -21,6 +22,7 @@ const composeBody = document.querySelector('#topic-compose-body');
 const text = document.querySelector('#topic-compose-text');
 const feedback = document.querySelector('#topic-compose-status');
 const me = document.querySelector('#topic-me');
+const shareButton = document.querySelector('#topic-share-card');
 const dateFormat = new Intl.DateTimeFormat('zh-TW', { dateStyle: 'medium', timeStyle: 'short' });
 const dayFormat = new Intl.DateTimeFormat('zh-TW', { timeZone: 'Asia/Taipei', year: 'numeric', month: 'long', day: 'numeric', weekday: 'short' });
 let thread;
@@ -157,6 +159,7 @@ async function open() {
   coverBox.replaceChildren();
   lessonBody.replaceChildren();
   slides.hidden = true;
+  shareButton.hidden = true;
   rolesBox.hidden = true;
   list.replaceChildren();
   more.hidden = true;
@@ -176,6 +179,7 @@ async function open() {
     if (picture || options.length) coverBox.append(coverFrame({ src: picture, options, onDone: reopen }));
     // 教案直接顯示 Notion 這一週頁面的內容
     lessonBody.replaceChildren(...(week.lessonBlocks?.length ? render(week.lessonBlocks) : [node('p', '這週的教案還沒放上來。', 'post-date')]));
+    shareButton.hidden = false;
     if (week.slides) { slides.href = week.slides; slides.hidden = false; }
     paintRoles(week);
     await loadPosts(current);
@@ -220,6 +224,15 @@ form.addEventListener('submit', async event => {
   } finally {
     buttons.forEach(button => { button.disabled = false; });
   }
+});
+
+shareButton.addEventListener('click', () => {
+  if (!week) return;
+  const own = url => typeof url === 'string' && url.startsWith(location.origin + '/api/voyage/cover?') ? url : '';
+  openPostShare('series', thread, { content: {
+    label: '線上團契主題討論', title: week.topic || '第 ' + week.n + ' 週',
+    meta: dayFormat.format(new Date(week.date + 'T00:00:00+08:00')) + '・' + week.series, image: own(week.cover || week.visual),
+  } });
 });
 
 lineAvatar().then(url => {
