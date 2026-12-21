@@ -4,7 +4,8 @@ import { node } from './state.js';
 const stamp = new Intl.DateTimeFormat('zh-TW', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Taipei' });
 const navBadge = document.querySelector('#unread-badge');
 const mailBadge = document.querySelector('#mail-badge');
-const noticeBadge = document.querySelector('#notice-badge');
+const noticeTab = document.querySelector('[data-mail-tab="notices"]');
+const inboxTab = document.querySelector('[data-mail-tab="inbox"]');
 const memberLink = document.querySelector('#nav-member');
 
 function showBadge(element, count) {
@@ -14,8 +15,9 @@ function showBadge(element, count) {
 
 function showUnread(unread) {
   showBadge(navBadge, unread.total);
-  showBadge(mailBadge, unread.mail);
-  showBadge(noticeBadge, unread.notices);
+  showBadge(mailBadge, unread.total);
+  inboxTab.textContent = unread.mail ? '收件匣（' + unread.mail + '）' : '收件匣';
+  noticeTab.textContent = unread.notices ? '通知（' + unread.notices + '）' : '通知';
   memberLink.setAttribute('aria-label', unread.total ? '選單，' + unread.total + ' 則未讀' : '選單');
 }
 
@@ -31,7 +33,7 @@ async function refreshUnread() {
 const tabs = [...document.querySelectorAll('[data-mail-tab]')];
 const panels = {
   inbox: document.querySelector('#mail-inbox'), sent: document.querySelector('#mail-sent'),
-  compose: document.querySelector('#mail-compose'), blocked: document.querySelector('#mail-blocked'),
+  compose: document.querySelector('#mail-compose'), blocked: document.querySelector('#mail-blocked'), notices: document.querySelector('#mail-notices'),
 };
 const mailStatus = document.querySelector('#mail-status');
 const compose = panels.compose;
@@ -236,6 +238,7 @@ function select(name) {
   if (name === 'inbox' || name === 'sent') loadBox(name);
   if (name === 'compose') loadInfo();
   if (name === 'blocked') loadBlocked();
+  if (name === 'notices') loadNotices();
 }
 
 for (const tab of tabs) tab.addEventListener('click', () => select(tab.dataset.mailTab));
@@ -361,10 +364,19 @@ for (const [input, key] of [[pushMail, 'pushMail'], [pushComment, 'pushComment']
 }
 
 function onRoute() {
+  if (location.hash === '#notifications') { current = 'notices'; location.replace('#mailbox'); return; }
   if (location.hash === '#mailbox') { loadInfo(); select(current); }
-  else if (location.hash === '#notifications') loadNotices();
   else refreshUnread();
 }
+
+// 船員名片的「寫站內信」：帶著收件人直接進寫信頁
+document.addEventListener('voyage-compose-mail', ({ detail }) => {
+  search.value = '';
+  chooseRecipient(detail);
+  current = 'compose';
+  if (location.hash === '#mailbox') select('compose');
+  else location.hash = '#mailbox';
+});
 
 window.addEventListener('hashchange', onRoute);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshUnread(); });

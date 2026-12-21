@@ -35,7 +35,7 @@ function persist(message) {
 const memberActions = {
   '#start-challenge': '發起挑戰',
   '#join-team': '成為同工',
-  '#giving': '參與奉獻',
+  '#giving': '參與奉獻資訊',
   '#feedback': '意見留言',
 };
 const actionForm = document.querySelector('#member-action-form');
@@ -56,13 +56,14 @@ actionForm.addEventListener('submit', event => {
 
 function showView(moveFocus) {
   const action = memberActions[location.hash];
-  const route = /^#event-discussion\//.test(location.hash) ? '#event-discussion' : /^#series-discussion\//.test(location.hash) ? '#series-topic' : ['#survey-small', '#survey-big'].includes(location.hash) ? '#survey' : location.hash === '#start-service' ? '#start-event' : location.hash;
+  const route = /^#event-discussion\//.test(location.hash) ? '#event-discussion' : /^#series-discussion\//.test(location.hash) ? '#series-topic' : ['#survey-small', '#survey-big'].includes(location.hash) ? '#survey' : location.hash === '#start-service' ? '#start-event' : location.hash === '#notifications' ? '#mailbox' : location.hash;
   const view = action ? document.querySelector('#member-action') :
     views.find(section => '#' + section.id === route) ?? views[0];
   if (action) {
     document.querySelector('#member-action-title').textContent = action;
     document.querySelector('#giving-info').hidden = location.hash !== '#giving';
-    actionForm.hidden = location.hash === '#giving';
+    document.querySelector('#feedback-form').hidden = location.hash !== '#feedback';
+    actionForm.hidden = ['#giving', '#feedback'].includes(location.hash);
     actionStatus.textContent = '';
     try {
       actionText.value = localStorage.getItem('joyjesus-member-' + location.hash) || '';

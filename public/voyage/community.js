@@ -249,6 +249,7 @@ import { regions } from './modules/places.js';
     for (const [id, predicate] of [
       ['#my-interactions', post => post.kind === 'light'],
       ['#my-prayers', post => post.kind !== 'light'],
+      ['#my-notes', () => true],
     ]) {
       const list = document.querySelector(id);
       const items = mySharedPosts.concat(posts).filter(predicate).sort((a, b) => b.timestamp - a.timestamp);
@@ -432,7 +433,7 @@ import { regions } from './modules/places.js';
       mySharedPosts = data.entries.map(post => ({ ...post, shared: true }));
       resetFeed(Math.max(displayed, pageSize));
     } catch (error) {
-      for (const selector of ['#my-interactions', '#my-prayers']) {
+      for (const selector of ['#my-interactions', '#my-prayers', '#my-notes']) {
         document.querySelector(selector).prepend(element('p', error.message));
       }
     }
@@ -541,6 +542,15 @@ import { regions } from './modules/places.js';
     close.type = 'button';
     close.addEventListener('click', () => dialog.close());
     dialog.append(details, giftRadar(member.gifts, giftScale(crew)));
+    if (member.id && !member.mine) {
+      const mail = element('button', '寫站內信', 'button');
+      mail.type = 'button';
+      mail.addEventListener('click', () => {
+        dialog.close();
+        document.dispatchEvent(new CustomEvent('voyage-compose-mail', { detail: { id: member.id, name: member.nickname } }));
+      });
+      dialog.append(mail);
+    }
     if (member.id) {
       const share = element('button', '分享名片', 'button');
       share.type = 'button';
@@ -741,7 +751,7 @@ import { regions } from './modules/places.js';
   }, { passive: true });
   window.addEventListener('hashchange', () => {
     if (document.querySelector('#home').hidden) voice.stop();
-    if (['#prayers', '#interactions'].includes(location.hash)) loadMine();
+    if (['#prayers', '#interactions', '#notes'].includes(location.hash)) loadMine();
   });
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden && database) purgeExpired();
@@ -834,7 +844,7 @@ import { regions } from './modules/places.js';
     }
   });
   loadShared();
-  if (['#prayers', '#interactions'].includes(location.hash)) loadMine();
+  if (['#prayers', '#interactions', '#notes'].includes(location.hash)) loadMine();
   openDatabase().then(async db => {
     database = db;
     const stored = await transact('readonly', store => store.getAll());

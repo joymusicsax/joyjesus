@@ -188,18 +188,9 @@
         </section>
         <nav class="card member-links" aria-label="我的內容">
           <a href="#light" class="icon-link" aria-label="上帝亮光" title="上帝亮光"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#sun"></use></svg><span class="shortcut-label">上帝亮光</span></a>
+          <a href="#notes" class="icon-link" aria-label="靈修筆記" title="靈修筆記"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#book"></use></svg><span class="shortcut-label">靈修筆記</span></a>
           <a href="#my-boat" class="icon-link" aria-label="我的小船" title="我的小船"><svg class="link-icon marine-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#boat"></use></svg><span class="shortcut-label">我的小船</span></a>
           <a href="#mailbox" class="icon-link" aria-label="站內信箱" title="站內信箱"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#mail"></use></svg><span class="shortcut-label">站內信箱</span><span class="unread-badge link-badge" id="mail-badge" hidden></span></a>
-          <a href="#notifications" class="icon-link" aria-label="站內通知" title="站內通知"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#bell"></use></svg><span class="shortcut-label">站內通知</span><span class="unread-badge link-badge" id="notice-badge" hidden></span></a>
-        </nav>
-        <nav class="card member-links" aria-label="發起">
-          <a href="#start-event" class="icon-link" aria-label="發起活動" title="發起活動"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#calendar-add"></use></svg><span class="shortcut-label">發起活動</span></a>
-          <a href="#start-service" class="icon-link" aria-label="發起服務" title="發起服務"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#heart"></use></svg><span class="shortcut-label">發起服務</span></a>
-          <a href="#topic" class="icon-link" aria-label="發起討論" title="發起討論"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#discussion"></use></svg><span class="shortcut-label">發起討論</span></a>
-          <a href="#start-challenge" class="icon-link" aria-label="發起挑戰" title="發起挑戰"><svg class="link-icon marine-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#fishing"></use></svg><span class="shortcut-label">發起挑戰</span></a>
-        </nav>
-        <nav class="card member-links" aria-label="參與團契">
-          <a href="#join-team" class="icon-link" aria-label="成為同工" title="成為同工"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#people"></use></svg><span class="shortcut-label">成為同工</span></a>
           <a href="#giving" class="icon-link" aria-label="參與奉獻" title="參與奉獻"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#heart"></use></svg><span class="shortcut-label">參與奉獻</span></a>
           <a href="#feedback" class="icon-link" aria-label="意見留言" title="意見留言"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#compose"></use></svg><span class="shortcut-label">意見留言</span></a>
         </nav>
@@ -229,6 +220,7 @@
         <button class="button secondary" type="button" data-mail-tab="inbox" aria-pressed="true">收件匣</button>
         <button class="button secondary" type="button" data-mail-tab="sent" aria-pressed="false">寄件匣</button>
         <button class="button secondary" type="button" data-mail-tab="compose" aria-pressed="false">寫信</button>
+        <button class="button secondary" type="button" data-mail-tab="notices" aria-pressed="false">通知</button>
         <button class="button secondary" type="button" data-mail-tab="blocked" aria-pressed="false">封鎖名單</button>
       </div>
       <p id="mail-status" role="status"></p>
@@ -246,12 +238,8 @@
         <button class="button" id="mail-send" type="submit">送出</button>
       </form>
       <div class="stack" id="mail-blocked" hidden></div>
-    </section>
-
-    <section id="notifications" aria-labelledby="notifications-title" hidden>
-      <a href="#member" class="icon-link" aria-label="返回會員中心" title="返回會員中心"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#back"></use></svg></a>
-      <h1 id="notifications-title">站內通知</h1>
-      <div class="actions"><button class="button secondary" id="notices-read-all" type="button">全部標為已讀</button></div>
+      <div class="stack" id="mail-notices" hidden>
+<div class="actions"><button class="button secondary" id="notices-read-all" type="button">全部標為已讀</button></div>
       <p id="notices-status" role="status"></p>
       <div class="stack" id="notices-list"></div>
       <fieldset class="card reply-options" id="notice-settings">
@@ -260,6 +248,7 @@
         <label class="reply-choice"><input type="checkbox" id="push-mail"> 收到站內信時，用 LINE 通知我</label>
         <label class="reply-choice"><input type="checkbox" id="push-comment"> 貼文有人留言時，用 LINE 通知我</label>
       </fieldset>
+      </div>
     </section>
 
     <section id="interactions" aria-labelledby="interactions-title" hidden>
@@ -276,29 +265,44 @@
     </section>
 
     <section id="start-event" aria-labelledby="new-event-title" hidden>
-      <a href="#member" class="icon-link" aria-label="返回會員中心" title="返回會員中心"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#back"></use></svg></a>
-      <h1 id="new-event-title">發起活動</h1>
-      <form class="card" id="event-form">
+      <div class="compose-bar"><a href="#gatherings" class="compose-back">↩ 我要找咖</a><button class="compose-submit" type="submit" form="event-form">發佈</button></div>
+      <h1 id="new-event-title" class="visually-hidden">發起活動</h1>
+      <form id="event-form" class="event-compose">
         <input type="hidden" name="category" value="activity">
+        <div class="cover-area" id="event-cover-area">
+          <img id="event-cover-preview" alt="已選的封面照片" hidden>
+          <button type="button" id="event-cover-pick" class="cover-pick">新增封面照片</button>
+          <button type="button" id="event-cover-remove" class="cover-remove" hidden>移除照片</button>
+          <input id="event-cover-file" type="file" accept="image/jpeg,image/png,image/webp,image/heic" hidden>
+        </div>
+        <p id="event-cover-status" role="status"></p>
         <fieldset id="event-service" hidden disabled>
           <legend>服務內容</legend>
           <label for="service-for">服務對象</label><input id="service-for" name="serviceFor" maxlength="80" required>
           <label for="service-work">需要哪些服務協助？</label><textarea id="service-work" name="serviceWork" maxlength="500" rows="3" required></textarea>
         </fieldset>
-        <label for="event-mode">發起方式</label><select id="event-mode" name="mode"><option value="simple">簡易版</option><option value="advanced">進階版</option></select>
-        <label for="event-region">地區標籤</label><select id="event-region" name="region" required><option value="">請選擇</option><option>北</option><option>中</option><option>南</option><option>東</option><option>線上</option><option>其他</option></select>
-        <label for="event-title">活動名稱</label><input id="event-title" name="title" maxlength="80" required>
-        <label for="event-date">日期與時間（台灣時間）</label><input id="event-date" name="date" type="datetime-local" required>
-        <label for="event-place">地點或線上連結</label><input id="event-place" name="place" maxlength="300" required>
-        <label for="event-notes">活動介紹</label><textarea id="event-notes" name="notes" maxlength="1500" rows="4" required></textarea>
-        <fieldset id="event-advanced" disabled hidden>
-          <legend>進階報名設定</legend>
-          <label for="event-registration">報名表連結（HTTPS）</label><input id="event-registration" name="registrationUrl" type="url" required>
-          <label for="event-deadline">報名截止（台灣時間）</label><input id="event-deadline" name="deadline" type="datetime-local">
-          <label for="event-capacity">人數上限</label><input id="event-capacity" name="capacity" type="number" min="1" max="10000">
-          <label for="event-registration-info">資格、費用或報名須知</label><textarea id="event-registration-info" name="registrationInfo" maxlength="1500" rows="4" required></textarea>
-        </fieldset>
-        <div class="actions"><button class="button" type="submit">發佈到團契資料</button><a href="#gatherings" class="icon-link" aria-label="查看聚會消息" title="查看聚會消息"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#calendar"></use></svg></a></div>
+        <input id="event-title" name="title" maxlength="80" required placeholder="活動名稱" aria-label="活動名稱">
+        <div class="event-row">
+          <input id="event-day" name="day" type="date" required aria-label="日期（台灣時間）">
+          <input id="event-time" name="time" type="time" required aria-label="時間（台灣時間）">
+        </div>
+        <div class="event-row">
+          <input id="event-place" name="place" maxlength="300" required placeholder="地點或線上連結" aria-label="地點或線上連結">
+          <input id="event-capacity" name="capacity" type="number" min="1" max="10000" placeholder="人數" aria-label="人數（選填）">
+        </div>
+        <select id="event-region" name="region" required aria-label="地區標籤"><option value="">地區標籤</option><option>北</option><option>中</option><option>南</option><option>東</option><option>線上</option><option>其他</option></select>
+        <textarea id="event-notes" name="notes" maxlength="1500" rows="4" required placeholder="說明" aria-label="活動說明"></textarea>
+        <details class="event-more">
+          <summary>進階報名設定（選填）</summary>
+          <label for="event-mode">發起方式</label><select id="event-mode" name="mode"><option value="simple">簡易版</option><option value="advanced">進階版</option></select>
+          <fieldset id="event-advanced" disabled hidden>
+            <legend>進階報名設定</legend>
+            <label for="event-registration">報名表連結（HTTPS）</label><input id="event-registration" name="registrationUrl" type="url" required>
+            <label for="event-deadline">報名截止（台灣時間）</label><input id="event-deadline" name="deadline" type="datetime-local">
+            <label for="event-registration-info">資格、費用或報名須知</label><textarea id="event-registration-info" name="registrationInfo" maxlength="1500" rows="4" required></textarea>
+          </fieldset>
+        </details>
+        <button class="button wide" type="submit">發佈</button>
         <p id="event-status" role="status"></p>
       </form>
     </section>
@@ -313,7 +317,23 @@
         <button class="button" type="submit">儲存草稿</button>
         <p id="member-action-status" role="status"></p>
       </form>
-      <p id="giving-info" hidden>正式奉獻資訊待團契提供。</p>
+      <form class="card" id="feedback-form" hidden>
+        <p>想對團契或這個網站說什麼都可以。意見會附上你的暱稱，只有歡歡和同工看得到。每天最多送出 5 則。</p>
+        <label for="feedback-text">意見內容</label>
+        <textarea id="feedback-text" rows="6" maxlength="1000" required></textarea>
+        <p class="post-date" id="feedback-count">0 / 1000</p>
+        <button class="button" type="submit">送出意見</button>
+        <p id="feedback-status" role="status"></p>
+      </form>
+      <article class="card" id="giving-info" hidden>
+        <h2>感謝大家的奉獻</h2>
+        <p class="post-text">・帳戶：808玉山銀行 1171979176287
+・如有匯款請私訊歡歡或揪喜樂團契
+・Kaka會登記於群組基金中於聚會報告
+（目前奉獻用於網站、Zoom年費和外請講師費、活動支出）</p>
+        <button class="button secondary" type="button" id="giving-copy">複製帳號</button>
+        <p id="giving-copy-status" role="status"></p>
+      </article>
     </section>
 
     <section id="light" aria-labelledby="light-title" hidden>
@@ -321,7 +341,6 @@
       <h1 id="light-title">上帝亮光</h1>
       <div class="stack">
         <article class="card"><h2>團契回顧</h2><p>查看舊版已公開的團契影片。</p><a href="#courses" class="icon-link" aria-label="查看團契回顧" title="查看團契回顧"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#book"></use></svg></a></article>
-        <article class="card"><h2>靈修筆記</h2><div class="actions"><a href="#home" data-compose="light" class="icon-link" aria-label="分享每日亮光" title="分享每日亮光"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#compose"></use></svg></a><a href="#interactions" class="icon-link" aria-label="查看我的分享" title="查看我的分享"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#list"></use></svg></a><a href="#journal" class="icon-link" aria-label="查看預習草稿" title="查看預習草稿"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#clipboard"></use></svg></a></div></article>
         <article class="card"><h2>禱告祝福</h2><p>用語音留下禱告祝福。</p><a href="#prayer-board" class="icon-link" aria-label="開啟禱告板" title="開啟禱告板"><svg class="link-icon marine-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#lifebuoy"></use></svg></a></article>
       </div>
     </section>
@@ -357,12 +376,12 @@
       <section class="series-block" id="gathering-series" aria-labelledby="gathering-series-title">
         <h2 id="gathering-series-title">線上團契主題討論</h2>
         <p id="gathering-series-status" role="status"></p>
-        <div id="gathering-series-list" class="stack"></div>
+        <div id="gathering-series-list" class="meet-row"></div>
       </section>
       <h2 class="calendar-heading">近期行事曆</h2>
       <button class="button secondary" id="reload-events" type="button" hidden>重新載入</button>
       <p id="meeting-status" role="status"></p>
-      <div id="event-list" class="calendar-list"></div>
+      <div id="event-list" class="meet-row"></div>
       <a class="button wide" href="#start-event">發起聚會</a>
     </section>
 
@@ -458,7 +477,6 @@
       <section class="card tasks" aria-labelledby="tasks-title">
         <h2 id="tasks-title">任務列表</h2>
         <p id="task-progress" role="status"></p>
-        <div class="actions"><button id="task-login" class="button secondary" type="button">LINE 登入／更新正式任務</button></div>
         <div id="task-list"></div>
       </section>
     </section>
@@ -472,6 +490,12 @@
       <div class="stack" id="crew-list"></div>
     </section>
 
+    <section id="notes" aria-labelledby="notes-title" hidden>
+      <a href="#member" class="icon-link" aria-label="返回會員中心" title="返回會員中心"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#back"></use></svg></a>
+      <h1 id="notes-title">靈修筆記</h1>
+      <div class="stack" id="my-notes"></div>
+    </section>
+
     <section id="journal" aria-labelledby="journal-title" hidden>
       <a href="#member" class="icon-link" aria-label="返回會員中心" title="返回會員中心"><svg class="link-icon" aria-hidden="true" focusable="false"><use href="./assets/icons.svg#back"></use></svg></a>
       <h1 id="journal-title">我的航海日誌</h1>
@@ -482,6 +506,11 @@
       </article>
     </section>
     <p id="status" class="notice" role="status" hidden></p>
+    <dialog id="meet-sheet" class="compose-dialog meet-sheet" aria-labelledby="meet-sheet-title">
+      <div class="compose-bar"><button type="button" class="compose-back" data-close>↩ 返回</button></div>
+      <h2 id="meet-sheet-title"></h2>
+      <div id="meet-sheet-body"></div>
+    </dialog>
     <dialog id="calendar-dialog" class="crew-dialog" aria-labelledby="calendar-title">
       <form method="dialog">
         <h2 id="calendar-title">加到日曆？</h2>

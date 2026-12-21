@@ -1,10 +1,9 @@
-import { login, request } from './api.js';
+import { request } from './api.js';
 import { node } from './state.js';
 import { iconLink } from './icons.js';
 
 const list = document.querySelector('#task-list');
 const progress = document.querySelector('#task-progress');
-const loginButton = document.querySelector('#task-login');
 const levels = ['初次登船', '開始同行', '參與團契', '操練恩賜', '一起帶領'];
 const checkRoutes = {
   '小船問卷': '#survey-small', '大船問卷': '#survey-big',
@@ -103,16 +102,6 @@ async function refreshOfficial() {
   render();
 }
 
-loginButton.addEventListener('click', async () => {
-  loginButton.disabled = true;
-  try {
-    if (await login()) await refreshOfficial();
-  } catch (error) {
-    progress.textContent = error.message;
-  } finally {
-    loginButton.disabled = false;
-  }
-});
 function refreshOnDeck() {
   if (location.hash !== '#quests') return;
   render();

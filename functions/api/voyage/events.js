@@ -1,5 +1,6 @@
 import { DB, W, notion, handle, json, verifyLine, findMember, readJson, HttpError, id } from '../../../lib/notion.js';
 import { REGIONS, regionOption, ownerProperty } from '../../../lib/voyage-events.js';
+import { claimCover } from '../../../lib/voyage-cover.js';
 
 function text(value, limit) {
   return typeof value === 'string' ? value.trim().slice(0, limit) : '';
@@ -36,6 +37,15 @@ export const onRequestPost = handle(async ({ env, request }) => {
     fields['服務對象'] = W.text(target);
     fields['服務內容'] = W.text(work);
   }
+  const quota = text(body.capacity, 8);
+  if (quota) {
+    if (!/^\d+$/.test(quota) || Number(quota) < 1 || Number(quota) > 10000) throw new HttpError(400, '人數請填 1 到 10000 的數字。');
+    if (mode !== 'advanced') {
+      children.push(paragraph('活動名額｜' + Number(quota)));
+      fields['人數上限'] = W.num(Number(quota));
+    }
+  }
+  const cover = await claimCover(env, request, body.cover);
   if (mode === 'advanced') {
     const info = text(body.registrationInfo, 1500);
     const url = text(body.registrationUrl, 500);
@@ -66,6 +76,7 @@ export const onRequestPost = handle(async ({ env, request }) => {
       '聚會形式': W.select(region === '線上' ? '線上' : region === '其他' ? '其他' : '實體'),
       '備註': W.text('【地區：' + region + '】' + (service ? '服務｜' : '') + date.slice(11) + '・' + place),
     },
+    ...(cover ? { cover: { type: 'external', external: { url: cover } } } : {}),
     children,
   });
   return json({ id: id(pg) }, 201);

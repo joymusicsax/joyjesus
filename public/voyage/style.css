@@ -436,3 +436,45 @@ body.composing #feed-form { margin: 0; }
 .shared-replies form:has(.reply-options) .reply-input, .shared-replies form:has(.reply-options) .reply-audio { flex: 1 1 100%; }
 .reply-main .button { min-height: 32px; margin: .1rem 0 0; padding: .1rem .55rem; border: 0; background: transparent; color: var(--muted); font-size: .85rem; font-weight: 600; box-shadow: none; }
 .reply-main .actions { gap: .2rem; margin-top: 0; }
+#giving-info .button { margin-top: .7rem; }
+
+/* ---------- 聚會消息：橫向滑動的活動卡片 ---------- */
+#gathering-series-title, .calendar-heading { margin: 1rem 0 .5rem; text-align: left; font-size: 1.15rem; }
+.meet-row { display: flex; gap: .75rem; overflow-x: auto; scroll-snap-type: x mandatory; padding: .1rem .1rem .6rem; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.meet-row::-webkit-scrollbar { display: none; }
+.meet-card { flex: 0 0 min(84%, 21rem); display: flex; flex-direction: column; overflow: hidden; scroll-snap-align: start; border: 1px solid var(--line); border-radius: 1rem; background: #fff; cursor: pointer; }
+.meet-card:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.meet-cover { display: grid; place-items: center; aspect-ratio: 16 / 9; overflow: hidden; background: var(--tint); color: var(--sea); font-size: 1.6rem; font-weight: 800; }
+.meet-cover img { width: 100%; height: 100%; object-fit: cover; }
+.meet-body { display: grid; flex: 1; align-content: start; gap: .2rem; padding: .7rem .85rem .8rem; }
+.meet-date { color: var(--muted); font-size: 1rem; }
+.meet-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 1.1rem; line-height: 1.35; }
+.meet-place { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; min-height: 1.35em; overflow-wrap: anywhere; }
+.meet-count { color: var(--muted); font-size: .95rem; }
+.meet-count:empty { display: none; }
+.meet-join { display: flex; justify-content: center; align-items: center; gap: .4rem; min-height: 44px; margin-top: .5rem; padding: .3rem; border: 0; border-top: 1px solid var(--ink); border-radius: .6rem; background: #e4e6eb; color: var(--ink); font: inherit; font-weight: 750; cursor: pointer; }
+.meet-join::before { content: '☆'; font-size: 1.2rem; }
+.meet-join[aria-pressed="true"] { background: var(--accent); }
+.meet-join[aria-pressed="true"]::before { content: '★'; }
+.meet-join:disabled { opacity: .7; cursor: default; }
+.meet-feedback:empty { display: none; }
+.meet-sheet .compose-bar { position: sticky; top: 0; z-index: 1; background: #fff; }
+.meet-sheet h2 { margin-top: .3rem; }
+.meet-sheet .card { margin-top: .6rem; }
+.meet-sheet .card > .button { margin-top: .6rem; }
+#gathering-series { padding: 0; background: none; }
+
+/* ---------- 我要找咖（發起聚會）：照設計稿的封面照片＋圓角欄位 ---------- */
+#start-event .compose-bar { margin-top: -.2rem; }
+#start-event .compose-back { display: inline-flex; align-items: center; color: var(--ink); text-decoration: none; }
+.event-compose { display: grid; gap: .6rem; }
+.event-compose input, .event-compose select, .event-compose textarea { width: 100%; margin: 0; padding: .7rem .9rem; border: 1px solid #8f8f8f; border-radius: 1rem; background: #fff; font: inherit; }
+.event-row { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
+.cover-area { position: relative; display: grid; place-items: center; min-height: 11rem; margin: 0 -1rem; overflow: hidden; background: #efefef; }
+.cover-area img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.cover-pick, .cover-remove { position: relative; z-index: 1; min-height: 44px; padding: .5rem 1.4rem; border: 0; border-radius: .8rem; background: #d9d9d9; color: #555; font: inherit; font-size: 1.1rem; cursor: pointer; }
+.cover-area.has-cover .cover-pick { position: absolute; right: .6rem; bottom: .6rem; background: #000a; color: #fff; font-size: .95rem; }
+.cover-remove { position: absolute; left: .6rem; bottom: .6rem; background: #000a; color: #fff; font-size: .95rem; }
+#event-cover-status:empty { display: none; }
+.event-more { padding: .2rem .2rem; }
+.event-more > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; }

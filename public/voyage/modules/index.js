@@ -11,3 +11,5 @@ import './composer.js';
 import './series-topic.js';
 import './devotion.js';
 import './news.js';
+import './feedback.js';
+import './event-cover.js';
