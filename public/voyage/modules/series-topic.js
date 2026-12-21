@@ -22,7 +22,7 @@ const composeBody = document.querySelector('#topic-compose-body');
 const text = document.querySelector('#topic-compose-text');
 const feedback = document.querySelector('#topic-compose-status');
 const me = document.querySelector('#topic-me');
-const shareButton = document.querySelector('#topic-share-card');
+const shareButton = document.querySelector('#topic-share-card') || document.createElement('button');   // 頁面是舊版時也不要當掉
 const dateFormat = new Intl.DateTimeFormat('zh-TW', { dateStyle: 'medium', timeStyle: 'short' });
 const dayFormat = new Intl.DateTimeFormat('zh-TW', { timeZone: 'Asia/Taipei', year: 'numeric', month: 'long', day: 'numeric', weekday: 'short' });
 let thread;
