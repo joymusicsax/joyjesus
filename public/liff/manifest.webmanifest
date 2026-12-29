@@ -1,0 +1,12 @@
+{
+  "name": "揪喜樂航海日誌",
+  "short_name": "航海日誌",
+  "start_url": "/liff/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#16233B",
+  "icons": [
+    { "src": "/liff/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/liff/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
