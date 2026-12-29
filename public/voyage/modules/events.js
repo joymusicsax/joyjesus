@@ -418,8 +418,10 @@ function eventDetailCard(event, { alwaysJoin = false } = {}) {
   if (event.speaker) card.append(node('p', '主講｜' + event.speaker));
   if (event.host) card.append(node('p', '主持｜' + event.host));
   if (safeLink(event.link)) {
-    const link = iconLink('開啟聚會連結', 'external');
-    link.href = safeLink(event.link);
+    const url = safeLink(event.link);
+    const online = event.region === '線上' || /(^|\.)(zoom\.us|meet\.google\.com)$/.test(new URL(url).hostname);
+    const link = node('a', online ? '點擊加入線上聚會' : '開啟活動連結', 'button meeting-banner');
+    link.href = url;
     card.append(link);
   }
   if (event.cover || event.canEditCover) {
