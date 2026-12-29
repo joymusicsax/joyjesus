@@ -15,7 +15,7 @@
     return fetch(path, { method: opts.method || 'GET', headers: headers, body: opts.body ? JSON.stringify(opts.body) : undefined })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) {
         if (r.status === 401 && S.token) { S.authFailed = true; }
-        if (!r.ok) throw new Error(j.error || '連線失敗，請稍後再試');
+        if (!r.ok) throw Object.assign(new Error(j.error || '連線失敗，請稍後再試'), { code: j.code, addFriendUrl: j.addFriendUrl });
         return j;
       }); });
   }
@@ -1036,7 +1036,12 @@
         api('/api/join', { method: 'POST', body: body }).then(function (j) {
           openSheet(head('WELCOME ABOARD', '#2F7A44', '歡迎登船！') + '<p style="font-size:15px;line-height:1.8">' + esc(j.groupMsg || '') + '</p><a class="btn line block" href="' + esc(j.groupUrl || '#') + '" target="_blank" rel="noopener">加入入口群組</a><p class="tiny">揪喜樂 LINE@ 也會傳一則提醒給你。如果沒收到，記得先把官方帳號加為好友。</p><button class="btn ghost block" data-act="close">先逛逛航海日誌</button>');
           return loadMe();
-        }).catch(function (err) { b0.disabled = false; b0.textContent = label; alert(err.message); });
+        }).catch(function (err) {
+          b0.disabled = false; b0.textContent = label;
+          // 還不是好友：在表單裡放加好友按鈕，填好的資料不會不見
+          if (err.code === 'NEED_FRIEND' && !f0.querySelector('.addFriend')) b0.insertAdjacentHTML('beforebegin', '<a class="btn line block addFriend" href="' + esc(err.addFriendUrl) + '" target="_blank" rel="noopener">① 加官方帳號好友</a>');
+          alert(err.message);
+        });
       } else {
         api('/api/intro', { method: 'POST', body: body }).then(function () { closeSheet(); S.intros = null; return loadMe(); })
           .catch(function (err) { b0.disabled = false; b0.textContent = label; alert(err.message); });

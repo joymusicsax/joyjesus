@@ -42,6 +42,13 @@ async function withLogin(status, callback) {
     if (await login()) await callback();
   } catch (error) {
     status.textContent = error.message;
+    if (error.code === 'NEED_FRIEND') {
+      const link = node('a', '加官方帳號好友', 'button');
+      link.href = error.addFriendUrl;
+      link.target = '_blank';
+      link.rel = 'noopener';
+      status.append(document.createElement('br'), link);
+    }
   }
 }
 
