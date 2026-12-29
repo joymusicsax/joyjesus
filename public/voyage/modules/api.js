@@ -149,6 +149,8 @@ export async function request(path, { auth = false, body, fresh = false, blob = 
     if (auth && response.status === 401) throw signInError('LINE 登入已過期或驗證未通過，請重新登入。', 'LINE_RENEW_REQUIRED');
     const error = new Error(data?.code === 'VOYAGE_POST_STORAGE' ? '貼文資料庫暫時無法寫入（POST_STORAGE）。' : (response.status >= 500 && response.status !== 503) || !data ? '目前無法連線到團契資料，請稍後再試。' : data.error || '操作失敗。');
     error.status = response.status;
+    error.code = data?.code;
+    error.addFriendUrl = data?.addFriendUrl;
     throw error;
   }
   return data;

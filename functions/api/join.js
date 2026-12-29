@@ -3,7 +3,8 @@
 // 1. 建立成員，先掛在測驗結果那艘船（之後可在 Notion 改）
 // 2. 官方帳號推播入口群組邀請給新朋友、新船員通知給該船船長（有設定 LINE_OA_TOKEN 才會發）
 import { DB, notion, createPage, updatePage, P, W, id, handle, json, verifyLine, findMember, readJson, nowTW, HttpError,
-  boatMap, pushLine, ENTRY_GROUP_URL, ENTRY_GROUP_MSG, parsePlace, completeIntroQuest, cleanEmail } from '../../lib/notion.js';
+  boatMap, pushLine, ENTRY_GROUP_URL, ENTRY_GROUP_MSG, parsePlace, completeIntroQuest, cleanEmail,
+  isOaFriend, ADD_FRIEND_URL } from '../../lib/notion.js';
 
 const BOATS = ['恩典漂漂船', '浪子返航號', '摩西分海號'];
 const SCOPES = ['只給船長', '同船', '全團契'];
@@ -20,6 +21,10 @@ export const onRequestPost = handle(async ({ env, request }) => {
 
   const exists = await findMember(env, user.userId);
   if (exists) return json({ ok: true, already: true, groupUrl: ENTRY_GROUP_URL, groupMsg: ENTRY_GROUP_MSG });
+
+  if (!(await isOaFriend(env, user.userId))) {
+    return json({ error: '請先把「揪喜樂團契」官方帳號加為好友，再按一次登船。', code: 'NEED_FRIEND', addFriendUrl: ADD_FRIEND_URL }, 403);
+  }
 
   const bm = await boatMap(env);
   const boatId = bm.byName[boat];
