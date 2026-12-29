@@ -154,9 +154,18 @@ export async function request(path, { auth = false, body, fresh = false, blob = 
   return data;
 }
 
+// 分享出去的連結改用迷你程式網址：收到的人在迷你程式裡打開，才能再把圖文卡片傳下去
+export function toMiniApp(url) {
+  const entry = location.origin + '/liff/';
+  return lineAppId && url.startsWith(entry + '?') ? 'https://miniapp.line.me/' + lineAppId + url.slice(entry.length) : url;
+}
+
 // 回傳 true／false＝在 LINE 的卡片選擇器裡送出了／沒送出；null＝這個環境用不了選擇器（例如 LINE 的一般瀏覽器），由呼叫端改用文字分享
 export async function shareLineMessage(message) {
   const liff = await line();
   if (!liff.isInClient?.() || !liff.isLoggedIn() || !liff.isApiAvailable?.('shareTargetPicker') || !liff.shareTargetPicker) return null;
+  for (const button of message.contents?.footer?.contents || []) {
+    if (button.action?.uri) button.action.uri = toMiniApp(button.action.uri);
+  }
   return Boolean(await liff.shareTargetPicker([message], { isMultiple: true }));
 }

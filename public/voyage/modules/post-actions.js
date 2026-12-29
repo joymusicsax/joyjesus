@@ -1,5 +1,5 @@
 import { lineTextShareUrl, shareCard, sendShareCard, shareDestination } from './line-share.js';
-import { request } from './api.js';
+import { request, toMiniApp } from './api.js';
 import { node, read, write } from './state.js';
 
 const icons = {
@@ -43,7 +43,7 @@ export async function openPostShare(kind, id, { published = false, privatePost =
     try { content = await content.load(); } catch {}
     preparingShare = false;
   }
-  const url = shareDestination(kind, id);
+  const url = toMiniApp(shareDestination(kind, id));
   const card = privatePost ? null : shareCard(kind, id, content);
   const dialog = node('dialog', '', 'crew-dialog post-share');
   const title = node('h2', published ? '貼文已發布' : '分享貼文');
@@ -75,20 +75,31 @@ export async function openPostShare(kind, id, { published = false, privatePost =
     for (const { label } of card.buttons) preview.append(node('span', label, 'line-share-cta'));
     const line = node('button', '分享到 LINE', 'button');
     const viaTextShare = () => {
-      const link = lineTextShareUrl(card);
+      const link = lineTextShareUrl({ ...card, buttons: card.buttons.map(button => ({ ...button, uri: toMiniApp(button.uri) })) });
       if (!window.open(link, '_blank')) location.assign(link);
       feedback.textContent = '已開啟 LINE 的分享畫面，選一個聊天室就能送出。';
+    };
+    // 卡片傳不出去時不要默默改傳文字：說明原因，讓使用者選
+    const offer = failure => {
+      feedback.textContent = failure ? '卡片傳送失敗：' + (failure.message || failure) : '這個畫面傳不出圖文卡片，要從 LINE 迷你程式裡開啟。';
+      const choices = node('div', '', 'actions');
+      const openApp = node('a', '用迷你程式開啟', 'button');
+      openApp.href = toMiniApp(url);
+      const asText = node('button', '改傳文字', 'button secondary');
+      asText.type = 'button';
+      asText.addEventListener('click', viaTextShare);
+      choices.append(openApp, asText);
+      feedback.append(choices);
     };
     line.addEventListener('click', async () => {
       line.disabled = true;
       feedback.textContent = '';
       try {
-        // 卡片選擇器用不了（LINE 的一般瀏覽器、LIFF 沒開啟分享功能…）就改開 LINE 的分享畫面（文字加連結）
-        const sent = await sendShareCard(card).catch(() => null);
-        if (sent === null) viaTextShare();
+        const sent = await sendShareCard(card);
+        if (sent === null) offer();
         else if (sent) feedback.textContent = '已分享到 LINE。';
       } catch (error) {
-        feedback.textContent = error.message || '分享失敗，請重試或複製連結。';
+        offer(error);
       } finally {
         line.disabled = false;
         feedback.scrollIntoView({ block: 'nearest' });
