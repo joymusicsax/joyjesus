@@ -1,6 +1,5 @@
 import { shareLineMessage } from './api.js';
-
-const brand = '揪喜樂・航海日誌';
+import { lineFlexMessage } from './line-flex.js';
 
 export function shareDestination(kind, id, action) {
   const url = new URL('/liff/', location.origin);
@@ -38,44 +37,6 @@ export function shareCard(kind, id, content = {}) {
       { label: primary, uri: shareDestination(kind, id) },
       ...(secondary ? [{ label: secondary, uri: shareDestination(kind, id, target) }] : []),
     ],
-  };
-}
-
-export function lineFlexMessage(card) {
-  const text = (value, options) => ({ type: 'text', text: value, wrap: true, ...options });
-  return {
-    type: 'flex',
-    altText: brand + '｜' + card.label,
-    contents: {
-      type: 'bubble',
-      header: {
-        type: 'box', layout: 'vertical', backgroundColor: '#DCEFEA',
-        contents: [text(brand, { weight: 'bold', color: '#15595B' })],
-      },
-      body: {
-        type: 'box', layout: 'vertical', spacing: 'md',
-        contents: [
-          text(card.label, { color: '#15595B', size: 'sm' }),
-          ...(card.image ? [card.wide
-            ? { type: 'image', url: card.image, size: 'full', aspectRatio: '16:9', aspectMode: 'cover' }
-            : { type: 'image', url: card.image, size: 'sm', aspectRatio: '1:1', aspectMode: 'cover', align: 'start' }] : []),
-          ...(card.title ? [text(card.title, { weight: 'bold', size: 'lg' })] : []),
-          ...(card.meta ? [text(card.meta, { color: '#426062', size: 'sm' })] : []),
-          ...(card.body ? [text(card.body, { size: 'sm' })] : []),
-          ...card.blocks.map(block => block.boxed
-            ? { type: 'box', layout: 'vertical', backgroundColor: '#F3F1EC', cornerRadius: '8px', paddingAll: '12px', contents: [text(block.text, { size: 'sm' })] }
-            : text(block.text, { size: 'sm' })),
-        ],
-      },
-      footer: {
-        type: 'box', layout: 'vertical', spacing: 'sm',
-        contents: card.buttons.map(({ label, uri }, index) => ({
-          type: 'button', style: index ? 'secondary' : 'primary',
-          ...(index ? {} : { color: '#15595B' }),
-          action: { type: 'uri', label, uri },
-        })),
-      },
-    },
   };
 }
 
