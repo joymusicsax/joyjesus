@@ -38,7 +38,7 @@
 | 項目 | 目前來源及關鍵檔案 |
 | --- | --- |
 | 一般活動 | Notion「團契內容」`1743602e1c81800db858f1d3cc62445c`，使用 `Name`、`Created`、`Tags`、`聚會形式`、`顯示在下一站` 等欄。入口 `/api/public/events`、`/api/event`，新增活動走 `/api/voyage/events`。 |
-| 聚會提醒大卡片 | `/api/public/reminder?day=today\|tomorrow`，把那一天的一般活動與團契系列週次做成 LINE 大卡片，由 Make 排程（前一天 12:00、當天 17:00）推播到群組。`lib/voyage-reminder.js`；卡片樣式與網頁分享共用 `modules/line-flex.js`。 |
+| 聚會提醒大卡片 | `/api/public/reminder?day=today\|tomorrow`，把那一天的一般活動與團契系列週次做成 LINE 大卡片，由 Make 排程（前一天 12:00、當天 17:00）推播到群組；`day=next` 回最近一場還沒結束的，給群組關鍵字回覆用。`lib/voyage-reminder.js`；卡片樣式與網頁分享共用 `modules/line-flex.js`。 |
 | 團契系列 | [Notion 團契系列](https://app.notion.com/p/joymusic/7101de5e00e3408eb110a24215b9c21b?v=f727e47e551d429c82b9ba88c930465b)，`目前系列`、`第1週` 至 `第5週` 及每週主題。查詢用 `/api/voyage/series`，報名用 `/api/series/report`。 |
 | 新版貼文、留言、愛心 | Notion「團契內容」的 `Name` 前綴 `voyage:post:`、`voyage:reply:`、`voyage:heart:`。`備註` 保存 JSON。共用後端 `lib/voyage-community.js`；前端 `community.js`、`modules/replies.js`、`post-actions.js`、`post-management.js`。 |
 | 舊代禱 | 沿用 Notion「團契留言板」與回覆資料庫，入口 `/api/board`、`/api/board/replies`。舊資料的匿名及作者紀錄維持原樣。 |
