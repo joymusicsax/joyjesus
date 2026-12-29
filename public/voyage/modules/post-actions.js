@@ -33,7 +33,16 @@ function action(icon, label, count) {
   return button;
 }
 
-export function openPostShare(kind, id, { published = false, privatePost = false, content } = {}) {
+let preparingShare = false;
+
+export async function openPostShare(kind, id, { published = false, privatePost = false, content } = {}) {
+  if (preparingShare) return;
+  if (content?.load) {
+    preparingShare = true;
+    // 讀不到內文（例如還沒登入）就用手上的資料分享
+    try { content = await content.load(); } catch {}
+    preparingShare = false;
+  }
   const url = shareDestination(kind, id);
   const card = privatePost ? null : shareCard(kind, id, content);
   const dialog = node('dialog', '', 'crew-dialog post-share');
@@ -62,6 +71,7 @@ export function openPostShare(kind, id, { published = false, privatePost = false
     if (card.title) preview.append(node('h3', card.title));
     if (card.meta) preview.append(node('p', card.meta, 'post-date'));
     if (card.body) preview.append(node('p', card.body, 'post-text'));
+    for (const block of card.blocks) preview.append(node('p', block.text, block.boxed ? 'post-text event-callout' : 'post-text'));
     for (const { label } of card.buttons) preview.append(node('span', label, 'line-share-cta'));
     const line = node('button', '分享到 LINE', 'button');
     const viaTextShare = () => {

@@ -23,7 +23,10 @@ export function shareCard(kind, id, content = {}) {
     series: ['查看主題討論'],
   };
   const [primary, secondary, target] = destinations[kind] || ['查看貼文', '前往留言', 'comments'];
+  const join = /^https?:\/\/[^\s]+$/.test(content.link || '') && content.link.length <= 1000 ? content.link : '';
   return {
+    join,
+    blocks: content.blocks || [],
     label: content.label || '團契貼文',
     title: content.title || '',
     body: content.body || '',
@@ -31,6 +34,7 @@ export function shareCard(kind, id, content = {}) {
     image: /^https:\/\/[^\s]+$/.test(content.image || '') ? content.image : '',
     wide: kind !== 'profile',
     buttons: [
+      ...(join ? [{ label: '點擊加入線上聚會', uri: join }] : []),
       { label: primary, uri: shareDestination(kind, id) },
       ...(secondary ? [{ label: secondary, uri: shareDestination(kind, id, target) }] : []),
     ],
@@ -58,6 +62,9 @@ export function lineFlexMessage(card) {
           ...(card.title ? [text(card.title, { weight: 'bold', size: 'lg' })] : []),
           ...(card.meta ? [text(card.meta, { color: '#426062', size: 'sm' })] : []),
           ...(card.body ? [text(card.body, { size: 'sm' })] : []),
+          ...card.blocks.map(block => block.boxed
+            ? { type: 'box', layout: 'vertical', backgroundColor: '#F3F1EC', cornerRadius: '8px', paddingAll: '12px', contents: [text(block.text, { size: 'sm' })] }
+            : text(block.text, { size: 'sm' })),
         ],
       },
       footer: {
@@ -78,6 +85,8 @@ export async function sendShareCard(card) {
 
 // 卡片選擇器用不了時，改開 LINE 的標準分享畫面（傳一段文字加連結）
 export function lineTextShareUrl(card) {
-  const text = [card.label, card.title, card.meta, card.body, card.buttons[0]?.uri].filter(Boolean).join('\n');
+  // 經文框不放進純文字版，免得網址長到 LINE 打不開
+  const links = card.join ? ['點擊加入線上聚會：' + card.join, '查看聚會：' + card.buttons[1].uri] : [card.buttons[0]?.uri];
+  const text = [card.label, card.title, card.meta, card.body, ...card.blocks.filter(block => !block.boxed).map(block => block.text), ...links].filter(Boolean).join('\n');
   return 'https://line.me/R/msg/text/?' + encodeURIComponent(text);
 }

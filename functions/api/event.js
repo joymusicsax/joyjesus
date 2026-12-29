@@ -25,8 +25,14 @@ export const onRequestGet = handle(async ({ env, request }) => {
     for (const b of r.results) {
       const v = b[b.type] || {};
       if (['paragraph', 'heading_1', 'heading_2', 'heading_3', 'bulleted_list_item', 'numbered_list_item', 'quote', 'callout', 'to_do'].includes(b.type)) {
-        const text = plain(v.rich_text);
-        if (text.trim()) blocks.push({ type: b.type, text, link: (v.rich_text || []).map((t) => t.href).find(Boolean) || null });
+        let text = plain(v.rich_text);
+        // 引言框（callout）與引言的內文多半寫在子區塊，一起讀進來
+        if (b.has_children && (b.type === 'callout' || b.type === 'quote')) {
+          const inner = await notion(env, `blocks/${b.id}/children?page_size=100`, null, 'GET');
+          text = [text, ...inner.results.map((child) => plain(child[child.type]?.rich_text))].filter((part) => part.trim()).join('\n\n');
+        }
+        if (text.trim()) blocks.push({ type: b.type, text, link: (v.rich_text || []).map((t) => t.href).find(Boolean) || null,
+          ...(v.icon?.emoji ? { icon: v.icon.emoji } : {}) });
       } else if (b.type === 'image') {
         const url = v.file?.url || v.external?.url; if (url) blocks.push({ type: 'image', url });
       } else if (b.type === 'divider') blocks.push({ type: 'divider' });

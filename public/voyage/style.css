@@ -126,6 +126,7 @@ audio { display: block; width: 100%; max-width: 26rem; margin-top: .65rem; }
 .gathering-actions [aria-pressed="true"] { background: var(--tint); }
 .event-region { flex: 0 0 auto; border-radius: .3rem; background: var(--tint); color: var(--sea); padding: .05rem .35rem; font-size: .85rem; }
 .button.meeting-banner { display: flex; width: 100%; box-sizing: border-box; margin-block: .75rem; min-height: 56px; font-size: 1.1rem; text-align: center; }
+.event-callout { background: #f3f1ec; border-radius: .55rem; padding: .75rem .9rem; }
 .event-image { display: block; width: 100%; height: auto; margin-block: .6rem; border-radius: .55rem; }
 .survey-question { min-width: 0; border: 0; padding: .55rem 0; margin: .5rem 0; }
 .survey-question legend { font-weight: 700; }
