@@ -83,7 +83,17 @@
     S.surveyAsked = true;
     surveySheet(type);
   }
-  function openNudges() { surveyAuto(); emailNudge(); }
+  // 填完問卷、還沒進小船群組（狀態＝待船長聯繫）的人：打開時提醒先加入入口群組（每次開啟一次）
+  function entryAuto() {
+    var m = S.me && S.me.member;
+    if (!m || m.status !== '待船長聯繫' || S.entryAsked || !$sheet.hidden) return;
+    var sv = S.me.survey || {}, type = m.circle === '小船船員' ? 'small' : 'big';
+    if (!sv[type]) return;
+    S.entryAsked = true;
+    var e = S.me.entry || {};
+    openSheet(head('BOARDING PASS', '#2F7A44', '記得加入登船入口') + '<p style="font-size:15px;line-height:1.8">' + esc(e.msg || '') + '</p><a class="btn line block" href="' + esc(e.url || '#') + '" target="_blank" rel="noopener">加入入口群組</a><button class="btn ghost block" data-act="close">已經加入了</button>');
+  }
+  function openNudges() { surveyAuto(); entryAuto(); emailNudge(); }
   function loadMe() {
     S.meError = null;
     return api('/api/me').then(function (j) { S.me = j; render(); openNudges(); }).catch(function (e) { S.meError = e.message; render(); });
