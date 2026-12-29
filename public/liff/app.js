@@ -74,9 +74,19 @@
     S.emailAsked = true;
     openSheet(head('HELLO', 'var(--teal)', '補填你的 Email') + '<p class="small">為了讓團契能寄活動與重要通知給你，請留下常用的 Email。只有團契同工看得到，不會顯示給其他船員。</p><form id="emailForm" style="display:flex;flex-direction:column;gap:12px"><label class="field">Email<input name="email" type="email" required maxlength="120" autocomplete="email" placeholder="name@example.com"></label><button class="btn block" type="submit">儲存</button></form><button class="btn ghost block" data-act="close-sheet">下次再填</button>');
   }
+  // 還沒填探索問卷的人：打開航海日誌就先跳出問卷（每次開啟一次，關掉後下次開啟會再跳；填完就不再出現）
+  function surveyAuto() {
+    var m = S.me && S.me.member;
+    if (!m || S.surveyAsked || !$sheet.hidden) return;
+    var sv = S.me.survey || {}, type = m.circle === '小船船員' ? 'small' : 'big';
+    if (sv[type]) return;
+    S.surveyAsked = true;
+    surveySheet(type);
+  }
+  function openNudges() { surveyAuto(); emailNudge(); }
   function loadMe() {
     S.meError = null;
-    return api('/api/me').then(function (j) { S.me = j; render(); emailNudge(); }).catch(function (e) { S.meError = e.message; render(); });
+    return api('/api/me').then(function (j) { S.me = j; render(); openNudges(); }).catch(function (e) { S.meError = e.message; render(); });
   }
 
   // ---------- 路由 ----------
@@ -828,7 +838,7 @@
     $sheet.innerHTML = '<div class="sheet" role="dialog" aria-modal="true"><div class="grip"></div>' + inner + '</div>';
     $sheet.hidden = false;
   }
-  function closeSheet() { $sheet.hidden = true; $sheet.innerHTML = ''; }
+  function closeSheet() { $sheet.hidden = true; $sheet.innerHTML = ''; setTimeout(function () { if ($sheet.hidden && S.me) openNudges(); }, 0); }
   $sheet.addEventListener('click', function (e) { if (e.target === $sheet) closeSheet(); });
   function head(kicker, color, title) { return '<div style="display:flex;justify-content:space-between;align-items:flex-start"><div><p class="kicker" style="color:' + color + '">' + kicker + '</p><p class="h1" style="margin-top:3px">' + esc(title) + '</p></div><button class="x" data-act="close" aria-label="關閉">×</button></div>'; }
   function sheetFor(k) {
