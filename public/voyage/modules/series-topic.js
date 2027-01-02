@@ -25,6 +25,7 @@ const me = document.querySelector('#topic-me');
 const shareButton = document.querySelector('#topic-share-card') || document.createElement('button');   // 頁面是舊版時也不要當掉
 const joinButton = document.querySelector('#topic-join') || document.createElement('button');
 const joinStatus = document.querySelector('#topic-join-status') || document.createElement('p');
+const zoomLink = document.querySelector('#topic-zoom') || document.createElement('a');
 const dateFormat = new Intl.DateTimeFormat('zh-TW', { dateStyle: 'medium', timeStyle: 'short' });
 const dayFormat = new Intl.DateTimeFormat('zh-TW', { timeZone: 'Asia/Taipei', year: 'numeric', month: 'long', day: 'numeric', weekday: 'short' });
 let thread;
@@ -147,6 +148,11 @@ function paintRoles(data) {
 // ---- 參加聚會（舉手）----
 const isIn = () => ['待確認', '已確認'].includes(week?.attendance);
 function paintJoin() {
+  // 聚會過了就不再給會議連結
+  const url = /^https?:\/\/[^\s]+$/.test(week?.meetingUrl || '') && !week.ended ? week.meetingUrl : '';
+  zoomLink.hidden = !url;
+  if (url) zoomLink.href = url;
+  else zoomLink.removeAttribute('href');
   joinButton.hidden = !week || week.ended;
   joinButton.textContent = isIn() ? '已參加' : '我要參加';
   joinButton.setAttribute('aria-pressed', String(isIn()));
@@ -203,6 +209,8 @@ async function open() {
   shareButton.hidden = true;
   rolesBox.hidden = true;
   joinButton.hidden = true;
+  zoomLink.hidden = true;
+  zoomLink.removeAttribute('href');
   joinStatus.textContent = '';
   list.replaceChildren();
   more.hidden = true;
