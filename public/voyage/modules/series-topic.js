@@ -231,7 +231,7 @@ shareButton.addEventListener('click', () => {
   const own = url => typeof url === 'string' && url.startsWith(location.origin + '/api/voyage/cover?') ? url : '';
   openPostShare('series', thread, { content: {
     label: '線上團契主題討論', title: week.topic || '第 ' + week.n + ' 週',
-    meta: dayFormat.format(new Date(week.date + 'T00:00:00+08:00')) + '・' + week.series, image: own(week.cover || week.visual),
+    meta: dayFormat.format(new Date(week.date + 'T00:00:00+08:00')) + '・' + week.series, image: own(week.cover || week.visual), link: week.meetingUrl || '',
   } });
 });
 
