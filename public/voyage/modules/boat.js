@@ -1,6 +1,7 @@
 import { node } from './state.js';
 import { regions } from './places.js';
 import { login, request } from './api.js';
+import { forgetSource, joinSource } from './source.js';
 
 const account = document.querySelector('#boat-account-status');
 const entry = document.querySelector('#boat-line-entry');
@@ -163,7 +164,8 @@ result.addEventListener('submit', async event => {
   button.disabled = true;
   try {
     await withLogin(boatStatus, async () => {
-      await request('/api/join', { auth: true, body: { ...Object.fromEntries(new FormData(result)), boat: suggested } });
+      await request('/api/join', { auth: true, body: { ...Object.fromEntries(new FormData(result)), boat: suggested, from: joinSource() } });
+      forgetSource();
       location.hash = '#my-boat';
     });
   } finally { button.disabled = false; }

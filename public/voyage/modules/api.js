@@ -1,3 +1,8 @@
+import { captureSource, joinSource } from './source.js';
+
+// 一載入就記下來，趕在 LINE 登入改寫網址之前
+captureSource();
+
 let lineSetup;
 let lineAppId;
 
@@ -96,6 +101,8 @@ export async function login({ renew = false } = {}) {
     native.hash = current.hash;
     const mode = current.searchParams.get('env');
     if (mode) native.searchParams.set('env', mode);
+    const from = joinSource();
+    if (from) native.searchParams.set('from', from);
     location.assign(native.href);
     return false;
   }
