@@ -377,7 +377,7 @@ function renderSeries() {
     onOpen: () => { location.hash = '#series-discussion/' + entry.id + '.' + week.n; },
     onShare: () => openPostShare('series', entry.id + '.' + week.n, { content: {
       label: '線上團契主題討論', title: week.topic || '第 ' + week.n + ' 週',
-      meta: longDate(week.date) + '・' + entry.name, body: entry.subtitle || '', image: shareImage(week.cover || entry.visual),
+      meta: longDate(week.date) + '・' + entry.name, body: entry.subtitle || '', image: shareImage(week.cover || entry.visual), link: entry.meetingUrl || '',
     } }),
   })));
 }

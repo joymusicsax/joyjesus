@@ -23,6 +23,8 @@ const text = document.querySelector('#topic-compose-text');
 const feedback = document.querySelector('#topic-compose-status');
 const me = document.querySelector('#topic-me');
 const shareButton = document.querySelector('#topic-share-card') || document.createElement('button');   // 頁面是舊版時也不要當掉
+const joinButton = document.querySelector('#topic-join') || document.createElement('button');
+const joinStatus = document.querySelector('#topic-join-status') || document.createElement('p');
 const dateFormat = new Intl.DateTimeFormat('zh-TW', { dateStyle: 'medium', timeStyle: 'short' });
 const dayFormat = new Intl.DateTimeFormat('zh-TW', { timeZone: 'Asia/Taipei', year: 'numeric', month: 'long', day: 'numeric', weekday: 'short' });
 let thread;
@@ -142,6 +144,45 @@ function paintRoles(data) {
   }));
 }
 
+// ---- 參加聚會（舉手）----
+const isIn = () => ['待確認', '已確認'].includes(week?.attendance);
+function paintJoin() {
+  joinButton.hidden = !week || week.ended;
+  joinButton.textContent = isIn() ? '已參加' : '我要參加';
+  joinButton.setAttribute('aria-pressed', String(isIn()));
+  joinButton.disabled = week?.attendance === '已確認';
+}
+async function setJoined(on) {
+  const current = serial;
+  joinButton.disabled = true;
+  joinStatus.textContent = '';
+  try {
+    const result = await request('/api/series/report', { auth: true, body: { thread, date: week.date, on } });
+    if (current !== serial) return;
+    week.attendance = (result.on ?? Boolean(result.already)) ? '待確認' : null;
+    paintJoin();
+    joinStatus.textContent = isIn() ? '已登記參加，聚會見。' : '已取消參加。';
+    document.dispatchEvent(new Event('voyage-series-updated'));
+  } catch (error) {
+    if (current !== serial) return;
+    paintJoin();
+    joinStatus.textContent = error.message;
+  }
+}
+joinButton.addEventListener('click', () => {
+  if (!week) return;
+  if (!isIn() || confirm('要取消參加嗎？')) setJoined(!isIn());
+});
+// 從聚會提醒卡片按「我要參加」進來：直接登記，網址上的指令用過就拿掉
+function joinFromCard() {
+  const url = new URL(location.href);
+  if (url.searchParams.get('action') !== 'join' || url.searchParams.get('series') !== thread) return;
+  url.searchParams.delete('action');
+  history.replaceState(history.state, '', url);
+  if (!week.ended && !isIn()) setJoined(true);
+  else if (isIn()) joinStatus.textContent = '你已經登記參加了。';
+}
+
 async function open() {
   const match = /^#series-discussion\/([a-f0-9]{32}\.[1-5])$/.exec(location.hash);
   if (!match) return;
@@ -161,11 +202,13 @@ async function open() {
   slides.hidden = true;
   shareButton.hidden = true;
   rolesBox.hidden = true;
+  joinButton.hidden = true;
+  joinStatus.textContent = '';
   list.replaceChildren();
   more.hidden = true;
   status.textContent = '正在載入…';
   try {
-    const data = await request('/api/voyage/series?week=' + encodeURIComponent(thread), { auth: true });
+    const data = await request('/api/voyage/series?week=' + encodeURIComponent(thread), { auth: true, fresh: true });
     if (current !== serial) return;
     week = data.week;
     title.textContent = week.topic || '第 ' + week.n + ' 週';
@@ -182,6 +225,8 @@ async function open() {
     shareButton.hidden = false;
     if (week.slides) { slides.href = week.slides; slides.hidden = false; }
     paintRoles(week);
+    paintJoin();
+    joinFromCard();
     await loadPosts(current);
   } catch (error) {
     if (current === serial) status.textContent = error.message;
@@ -231,7 +276,7 @@ shareButton.addEventListener('click', () => {
   const own = url => typeof url === 'string' && url.startsWith(location.origin + '/api/voyage/cover?') ? url : '';
   openPostShare('series', thread, { content: {
     label: '線上團契主題討論', title: week.topic || '第 ' + week.n + ' 週',
-    meta: dayFormat.format(new Date(week.date + 'T00:00:00+08:00')) + '・' + week.series, image: own(week.cover || week.visual),
+    meta: dayFormat.format(new Date(week.date + 'T00:00:00+08:00')) + '・' + week.series, image: own(week.cover || week.visual), link: week.meetingUrl || '',
   } });
 });
 
